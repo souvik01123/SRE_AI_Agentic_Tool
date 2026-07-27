@@ -9,6 +9,14 @@ pr:
     include:
       - main
 
+# ── Secondary repo: runbooks knowledge base ───────────────────────────────────
+resources:
+  repositories:
+    - repository: sre-runbooks-kb
+      type: git
+      name: SRE_RunBook/SRE_RunBook
+      ref: refs/heads/main
+
 variables:
   acrName: acrmum001watsonslb
   acrRegistry: acrmum001watsonslb.azurecr.io
@@ -93,6 +101,9 @@ stages:
             deploy:
               steps:
                 - checkout: self
+                # Check out the runbook knowledge base into $(Agent.BuildDirectory)/sre-runbooks-kb
+                - checkout: sre-runbooks-kb
+                  path: sre-runbooks-kb
 
                 - task: AzureCLI@2
                   displayName: Get AKS credentials and deploy
@@ -113,9 +124,11 @@ stages:
                       kubectl create namespace $(k8sNamespace) --dry-run=client -o yaml \
                         | kubectl apply -f -
 
-                      echo "==> Generating runbooks ConfigMap from .md files"
+                      echo "==> Generating runbooks ConfigMap from SRE_RunBook repo"
                       kubectl create configmap sre-runbooks-content \
-                        --from-file=SRE_Runbooks/ \
+                        --from-file=$(Agent.BuildDirectory)/sre-runbooks-kb/Kubernetes/ \
+                        --from-file=$(Agent.BuildDirectory)/sre-runbooks-kb/Nodes/ \
+                        --from-file=$(Agent.BuildDirectory)/sre-runbooks-kb/Security/ \
                         -n $(k8sNamespace) \
                         --dry-run=client -o yaml \
                         | kubectl apply -f -
