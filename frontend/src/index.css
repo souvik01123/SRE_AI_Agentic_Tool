@@ -1,0 +1,66 @@
+/* ── Reset & base ────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg-deep:      #0f1117;
+  --bg-surface:   #161b22;
+  --bg-raised:    #21262d;
+  --border:       #21262d;
+  --border-light: #30363d;
+  --text-primary: #e2e8f0;
+  --text-muted:   #8b949e;
+  --text-dim:     #57606a;
+  --accent:       #3b82d4;
+  --accent-dark:  #2563aa;
+}
+
+html, body, #root {
+  height: 100%;
+  background: var(--bg-deep);
+  color: var(--text-primary);
+  font-family: -apple-system, "Segoe UI", system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+/* scrollbar */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-light); border-radius: 3px; }
+
+/* markdown inside bubble */
+.bubble p { margin-bottom: 8px; }
+.bubble p:last-child { margin-bottom: 0; }
+.bubble h2 { font-size: 15px; font-weight: 700; margin: 12px 0 6px; color: var(--text-primary); }
+.bubble h3 { font-size: 13px; font-weight: 600; margin: 10px 0 4px; color: var(--text-muted); }
+.bubble ul, .bubble ol { padding-left: 20px; margin: 6px 0; }
+.bubble li { margin-bottom: 4px; }
+.bubble strong { color: var(--text-primary); }
+.bubble em { color: var(--text-dim); font-style: italic; }
+.bubble hr { border: none; border-top: 1px solid var(--border); margin: 10px 0; }
+.bubble code {
+  background: var(--bg-raised);
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-size: 12px;
+  font-family: "Cascadia Code", Consolas, monospace;
+  color: #79c0ff;
+}
+.bubble pre {
+  background: var(--bg-raised);
+  border: 1px solid var(--border-light);
+  border-radius: 8px;
+  padding: 12px 14px;
+  overflow-x: auto;
+  margin: 8px 0;
+}
+.bubble pre code {
+  background: none;
+  padding: 0;
+  color: #e2e8f0;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.bubble table { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 13px; }
+.bubble th, .bubble td { border: 1px solid var(--border-light); padding: 6px 10px; text-align: left; }
+.bubble th { background: var(--bg-raised); color: var(--text-muted); font-size: 11px; font-weight: 600; text-transform: uppercase; }

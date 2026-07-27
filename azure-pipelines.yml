@@ -12,7 +12,8 @@ pr:
 variables:
   acrName: acrmum001watsonslb
   acrRegistry: acrmum001watsonslb.azurecr.io
-  imageName: sre-runbooks
+  frontendImage: sre-runbooks
+  backendImage: sre-runbooks-backend
   imageTag: $(Build.BuildId)
   aksResourceGroup: rg-infrastructure-mumbai-prod
   aksClusterName: aks-mum-001-watsonslb
@@ -23,7 +24,7 @@ pool:
 
 stages:
   # ─────────────────────────────────────────────
-  # Stage 1: Build & Push Docker image to ACR
+  # Stage 1: Build & Push both Docker images
   # ─────────────────────────────────────────────
   - stage: BuildAndPush
     displayName: Build & Push to ACR
@@ -34,7 +35,7 @@ stages:
           - checkout: self
 
           - task: AzureCLI@2
-            displayName: Build and push image to ACR
+            displayName: Build and push frontend + backend images
             inputs:
               azureSubscription: watson-slb-service-connection
               scriptType: bash
@@ -45,21 +46,32 @@ stages:
                 echo "==> Logging into ACR: $(acrRegistry)"
                 az acr login --name $(acrName)
 
-                echo "==> Building Docker image: $(imageTag)"
+                echo "==> Building frontend image: $(imageTag)"
                 docker build \
-                  --tag $(acrRegistry)/$(imageName):$(imageTag) \
-                  --tag $(acrRegistry)/$(imageName):latest \
+                  --tag $(acrRegistry)/$(frontendImage):$(imageTag) \
+                  --tag $(acrRegistry)/$(frontendImage):latest \
                   --file Dockerfile \
                   .
 
-                echo "==> Pushing image to ACR"
-                docker push $(acrRegistry)/$(imageName):$(imageTag)
-                docker push $(acrRegistry)/$(imageName):latest
+                echo "==> Pushing frontend image"
+                docker push $(acrRegistry)/$(frontendImage):$(imageTag)
+                docker push $(acrRegistry)/$(frontendImage):latest
 
-                echo "==> Image pushed: $(acrRegistry)/$(imageName):$(imageTag)"
+                echo "==> Building backend image: $(imageTag)"
+                docker build \
+                  --tag $(acrRegistry)/$(backendImage):$(imageTag) \
+                  --tag $(acrRegistry)/$(backendImage):latest \
+                  --file backend/Dockerfile \
+                  ./backend
+
+                echo "==> Pushing backend image"
+                docker push $(acrRegistry)/$(backendImage):$(imageTag)
+                docker push $(acrRegistry)/$(backendImage):latest
+
+                echo "==> Both images pushed successfully"
 
   # ─────────────────────────────────────────────
-  # Stage 2: Deploy to AKS (main branch only)
+  # Stage 2: Deploy to AKS
   # ─────────────────────────────────────────────
   - stage: DeployToAKS
     displayName: Deploy to AKS
@@ -74,7 +86,7 @@ stages:
       )
     jobs:
       - deployment: DeployRunbooks
-        displayName: Deploy SRE Runbooks to AKS
+        displayName: Deploy SRE Runbook Chatbot to AKS
         environment: production
         strategy:
           runOnce:
@@ -97,24 +109,37 @@ stages:
                         --name $(aksClusterName) \
                         --overwrite-existing
 
-                      echo "==> Creating namespace (must exist before other resources)"
+                      echo "==> Creating namespace"
                       kubectl create namespace $(k8sNamespace) --dry-run=client -o yaml \
+                        | kubectl apply -f -
+
+                      echo "==> Generating runbooks ConfigMap from .md files"
+                      kubectl create configmap sre-runbooks-content \
+                        --from-file=SRE_Runbooks/ \
+                        -n $(k8sNamespace) \
+                        --dry-run=client -o yaml \
                         | kubectl apply -f -
 
                       echo "==> Applying Kubernetes manifests"
                       kubectl apply -f k8s/manifests.yaml
 
-                      echo "==> Updating deployment image to $(imageTag)"
+                      echo "==> Rolling out frontend: $(imageTag)"
                       kubectl set image deployment/sre-runbooks \
-                        sre-runbooks=$(acrRegistry)/$(imageName):$(imageTag) \
+                        sre-runbooks=$(acrRegistry)/$(frontendImage):$(imageTag) \
                         -n $(k8sNamespace)
 
-                      echo "==> Waiting for rollout to complete"
+                      echo "==> Rolling out backend: $(imageTag)"
+                      kubectl set image deployment/sre-runbooks-backend \
+                        sre-runbooks-backend=$(acrRegistry)/$(backendImage):$(imageTag) \
+                        -n $(k8sNamespace)
+
+                      echo "==> Waiting for frontend rollout"
                       kubectl rollout status deployment/sre-runbooks \
-                        -n $(k8sNamespace) \
-                        --timeout=5m
+                        -n $(k8sNamespace) --timeout=5m
 
-                      echo "==> Getting service endpoint"
+                      echo "==> Waiting for backend rollout"
+                      kubectl rollout status deployment/sre-runbooks-backend \
+                        -n $(k8sNamespace) --timeout=5m
+
+                      echo "==> Deployment complete"
                       kubectl get ingress sre-runbooks -n $(k8sNamespace) -o wide
-
-                      echo "==> Deployment complete: $(acrRegistry)/$(imageName):$(imageTag)"

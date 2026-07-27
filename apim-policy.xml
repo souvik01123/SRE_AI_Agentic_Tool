@@ -1,0 +1,28 @@
+<policies>
+  <inbound>
+    <base />
+    <!-- Route all traffic to the AKS ingress IP — raw IP is hidden from callers -->
+    <set-backend-service base-url="http://4.224.152.157" />
+    <!-- Rewrite host so nginx ingress routes correctly -->
+    <set-header name="X-Forwarded-Host" exists-action="override">
+      <value>apim-sre-assistant-prod.azure-api.net</value>
+    </set-header>
+    <!-- Strip the caller's real IP from upstream requests -->
+    <set-header name="X-Real-IP" exists-action="delete" />
+    <!-- Rate limit: 60 requests per minute per caller IP -->
+    <rate-limit-by-key calls="60" renewal-period="60" counter-key="@(context.Request.IpAddress)" increment-condition="@(true)" />
+  </inbound>
+  <backend>
+    <base />
+  </backend>
+  <outbound>
+    <base />
+    <!-- Strip headers that leak infrastructure details -->
+    <set-header name="X-Powered-By" exists-action="delete" />
+    <set-header name="Server" exists-action="delete" />
+    <set-header name="X-AspNet-Version" exists-action="delete" />
+  </outbound>
+  <on-error>
+    <base />
+  </on-error>
+</policies>
