@@ -3,10 +3,6 @@ site_description: Operational runbooks for Kubernetes and AKS incident response
 site_author: Platform Engineering / SRE Team
 repo_url: https://dev.azure.com/souvik01123/app-project/_git/app-project
 
-# Repo root contains the markdown files directly (no docs/ subfolder)
-docs_dir: .
-site_dir: /tmp/site
-
 theme:
   name: material
   palette:
