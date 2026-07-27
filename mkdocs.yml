@@ -1,0 +1,60 @@
+site_name: Kubernetes SRE Runbooks
+site_description: Operational runbooks for Kubernetes and AKS incident response
+site_author: Platform Engineering / SRE Team
+repo_url: https://dev.azure.com/souvik01123/app-project/_git/app-project
+
+theme:
+  name: material
+  palette:
+    - scheme: default
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - scheme: slate
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.expand
+    - navigation.top
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+
+plugins:
+  - search
+
+markdown_extensions:
+  - admonition
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.snippets
+  - attr_list
+  - def_list
+  - tables
+
+nav:
+  - Home: README.md
+  - Kubernetes:
+    - CrashLoopBackOff: SRE_Runbooks/Kubernetes/CrashLoopBackOff.md
+    - Deployment Rollout Failed: SRE_Runbooks/Kubernetes/Deployment_Rollout_Failed.md
+    - DNS Resolution Failure: SRE_Runbooks/Kubernetes/DNS_Resolution_Failure.md
+    - ImagePullBackOff: SRE_Runbooks/Kubernetes/ImagePullBackOff.md
+    - OOMKilled: SRE_Runbooks/Kubernetes/OOMKilled.md
+    - PVC Pending: SRE_Runbooks/Kubernetes/PVC_Pending.md
+    - Service Not Reachable: SRE_Runbooks/Kubernetes/Service_Not_Reachable.md
+  - Nodes:
+    - High CPU Usage: SRE_Runbooks/Nodes/High_CPU_Usage.md
+    - High Memory Usage: SRE_Runbooks/Nodes/High_Memory_Usage.md
+    - Node NotReady: SRE_Runbooks/Nodes/Node_NotReady.md
+  - Security:
+    - Certificate Expired: SRE_Runbooks/Security/Certificate_Expired.md

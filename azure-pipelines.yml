@@ -1,0 +1,115 @@
+trigger:
+  branches:
+    include:
+      - main
+      - feature/*
+
+pr:
+  branches:
+    include:
+      - main
+
+variables:
+  acrName: acrmum001watsonslb
+  acrRegistry: acrmum001watsonslb.azurecr.io
+  imageName: sre-runbooks
+  imageTag: $(Build.BuildId)
+  aksResourceGroup: rg-infrastructure-mumbai-prod
+  aksClusterName: aks-mum-001-watsonslb
+  k8sNamespace: sre-runbooks
+
+pool:
+  vmImage: ubuntu-latest
+
+stages:
+  # ─────────────────────────────────────────────
+  # Stage 1: Build & Push Docker image to ACR
+  # ─────────────────────────────────────────────
+  - stage: BuildAndPush
+    displayName: Build & Push to ACR
+    jobs:
+      - job: Build
+        displayName: Docker Build and Push
+        steps:
+          - checkout: self
+
+          - task: AzureCLI@2
+            displayName: Build and push image to ACR
+            inputs:
+              azureSubscription: watson-slb-service-connection
+              scriptType: bash
+              scriptLocation: inlineScript
+              inlineScript: |
+                set -euo pipefail
+
+                echo "==> Logging into ACR: $(acrRegistry)"
+                az acr login --name $(acrName)
+
+                echo "==> Building Docker image: $(imageTag)"
+                docker build \
+                  --tag $(acrRegistry)/$(imageName):$(imageTag) \
+                  --tag $(acrRegistry)/$(imageName):latest \
+                  --file Dockerfile \
+                  .
+
+                echo "==> Pushing image to ACR"
+                docker push $(acrRegistry)/$(imageName):$(imageTag)
+                docker push $(acrRegistry)/$(imageName):latest
+
+                echo "==> Image pushed: $(acrRegistry)/$(imageName):$(imageTag)"
+
+  # ─────────────────────────────────────────────
+  # Stage 2: Deploy to AKS (main branch only)
+  # ─────────────────────────────────────────────
+  - stage: DeployToAKS
+    displayName: Deploy to AKS
+    dependsOn: BuildAndPush
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    jobs:
+      - deployment: DeployRunbooks
+        displayName: Deploy SRE Runbooks to AKS
+        environment: production
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+
+                - task: AzureCLI@2
+                  displayName: Get AKS credentials and deploy
+                  inputs:
+                    azureSubscription: watson-slb-service-connection
+                    scriptType: bash
+                    scriptLocation: inlineScript
+                    inlineScript: |
+                      set -euo pipefail
+
+                      echo "==> Getting AKS credentials"
+                      az aks get-credentials \
+                        --resource-group $(aksResourceGroup) \
+                        --name $(aksClusterName) \
+                        --overwrite-existing
+
+                      echo "==> Creating namespace if not exists"
+                      kubectl apply -f k8s/manifests.yaml
+
+                      echo "==> Attaching ACR to AKS"
+                      az aks update \
+                        --resource-group $(aksResourceGroup) \
+                        --name $(aksClusterName) \
+                        --attach-acr $(acrName)
+
+                      echo "==> Updating deployment image to $(imageTag)"
+                      kubectl set image deployment/sre-runbooks \
+                        sre-runbooks=$(acrRegistry)/$(imageName):$(imageTag) \
+                        -n $(k8sNamespace)
+
+                      echo "==> Waiting for rollout to complete"
+                      kubectl rollout status deployment/sre-runbooks \
+                        -n $(k8sNamespace) \
+                        --timeout=5m
+
+                      echo "==> Getting service endpoint"
+                      kubectl get ingress sre-runbooks -n $(k8sNamespace) -o wide
+
+                      echo "==> Deployment complete: $(acrRegistry)/$(imageName):$(imageTag)"
