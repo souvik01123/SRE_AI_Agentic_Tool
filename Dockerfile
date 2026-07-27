@@ -11,6 +11,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY . /build/docs/
 # Move mkdocs.yml up one level — it must be a sibling of docs/, not inside it
 RUN mv /build/docs/mkdocs.yml /build/mkdocs.yml
+# Move docs_overrides up alongside mkdocs.yml so custom_dir resolves correctly
+RUN mv /build/docs/docs_overrides /build/docs_overrides
 
 RUN mkdocs build --strict --config-file /build/mkdocs.yml
 

@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block styles %}
+{{ super() }}
+<link rel="stylesheet" href="{{ 'assets/stylesheets/sre-theme.css' | url }}">
+{% endblock %}
+
+{% block header %}
+<header class="sre-header">
+  <div class="sre-header-left">
+    <span class="sre-logo-icon">🤖</span>
+    <span class="sre-logo-text">SRE Runbook Assistant</span>
+  </div>
+  <span class="sre-header-badge">IBM Context Studio</span>
+</header>
+{% endblock %}
+
+{% block site_nav %}
+<aside class="sre-sidebar">
+  <div class="sre-sidebar-inner">
+
+    <div class="sre-nav-section-title">Navigation</div>
+    <nav class="sre-nav">
+      {% for nav_item in nav %}
+        {% if nav_item.children %}
+          <div class="sre-nav-group">
+            <div class="sre-nav-group-title">{{ nav_item.title }}</div>
+            {% for child in nav_item.children %}
+              <a href="{{ child.url | url }}" class="sre-nav-link {% if child.active %}active{% endif %}">
+                {{ child.title }}
+              </a>
+            {% endfor %}
+          </div>
+        {% else %}
+          <a href="{{ nav_item.url | url }}" class="sre-nav-link sre-nav-home {% if nav_item.active %}active{% endif %}">
+            {{ nav_item.title }}
+          </a>
+        {% endif %}
+      {% endfor %}
+    </nav>
+
+    <div class="sre-sidebar-footer">
+      <span class="sre-context-badge">Context Studio</span>
+      <span class="sre-context-id">ctx_07384ea07ee0</span>
+    </div>
+
+  </div>
+</aside>
+{% endblock %}
+
+{% block content %}
+<main class="sre-main-panel">
+  <div class="sre-content-header">
+    <h1 class="sre-page-title">{{ page.title }}</h1>
+    <span class="sre-content-badge">SRE Runbooks</span>
+  </div>
+  <article class="sre-article md-content__inner">
+    {% block markdown %}
+      {{ page.content }}
+    {% endblock %}
+  </article>
+</main>
+{% endblock %}
+
+{% block footer %}{% endblock %}

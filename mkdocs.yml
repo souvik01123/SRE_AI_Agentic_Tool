@@ -5,27 +5,17 @@ repo_url: https://dev.azure.com/souvik01123/app-project/_git/app-project
 
 theme:
   name: material
+  custom_dir: docs_overrides
   palette:
-    - scheme: default
-      primary: indigo
-      accent: indigo
-      toggle:
-        icon: material/brightness-7
-        name: Switch to dark mode
     - scheme: slate
-      primary: indigo
-      accent: indigo
-      toggle:
-        icon: material/brightness-4
-        name: Switch to light mode
+      primary: custom
+      accent: custom
   features:
-    - navigation.tabs
-    - navigation.sections
-    - navigation.expand
-    - navigation.top
-    - search.suggest
-    - search.highlight
     - content.code.copy
+    - navigation.instant
+
+extra_css:
+  - assets/stylesheets/sre-theme.css
 
 plugins:
   - search
