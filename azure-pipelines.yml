@@ -104,12 +104,6 @@ stages:
                       echo "==> Applying Kubernetes manifests"
                       kubectl apply -f k8s/manifests.yaml
 
-                      echo "==> Attaching ACR to AKS"
-                      az aks update \
-                        --resource-group $(aksResourceGroup) \
-                        --name $(aksClusterName) \
-                        --attach-acr $(acrName)
-
                       echo "==> Updating deployment image to $(imageTag)"
                       kubectl set image deployment/sre-runbooks \
                         sre-runbooks=$(acrRegistry)/$(imageName):$(imageTag) \
