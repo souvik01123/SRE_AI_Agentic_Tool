@@ -97,7 +97,11 @@ stages:
                         --name $(aksClusterName) \
                         --overwrite-existing
 
-                      echo "==> Creating namespace if not exists"
+                      echo "==> Creating namespace (must exist before other resources)"
+                      kubectl create namespace $(k8sNamespace) --dry-run=client -o yaml \
+                        | kubectl apply -f -
+
+                      echo "==> Applying Kubernetes manifests"
                       kubectl apply -f k8s/manifests.yaml
 
                       echo "==> Attaching ACR to AKS"

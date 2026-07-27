@@ -88,11 +88,3 @@ spec:
                 name: sre-runbooks
                 port:
                   number: 80
----
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: sre-runbooks
-  labels:
-    app: sre-runbooks
-    environment: production
