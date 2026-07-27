@@ -64,7 +64,14 @@ stages:
   - stage: DeployToAKS
     displayName: Deploy to AKS
     dependsOn: BuildAndPush
-    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    condition: |
+      and(
+        succeeded(),
+        or(
+          eq(variables['Build.SourceBranch'], 'refs/heads/main'),
+          startsWith(variables['Build.SourceBranch'], 'refs/heads/feature/')
+        )
+      )
     jobs:
       - deployment: DeployRunbooks
         displayName: Deploy SRE Runbooks to AKS
