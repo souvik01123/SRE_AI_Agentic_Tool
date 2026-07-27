@@ -1,20 +1,144 @@
-# Introduction 
-TODO: Give a short introduction of your project. Let this section explain the objectives or the motivation behind this project. 
+# \# Kubernetes SRE Runbooks
 
-# Getting Started
-TODO: Guide users through getting your code up and running on their own system. In this section you can talk about:
-1.	Installation process
-2.	Software dependencies
-3.	Latest releases
-4.	API references
+# 
 
-# Build and Test
-TODO: Describe and show how to build your code and run the tests. 
+# \## Overview
 
-# Contribute
-TODO: Explain how other users and developers can contribute to make your code better. 
+# 
 
-If you want to learn more about creating good readme files then refer the following [guidelines](https://docs.microsoft.com/en-us/azure/devops/repos/git/create-a-readme?view=azure-devops). You can also seek inspiration from the below readme files:
-- [ASP.NET Core](https://github.com/aspnet/Home)
-- [Visual Studio Code](https://github.com/Microsoft/vscode)
-- [Chakra Core](https://github.com/Microsoft/ChakraCore)
+# This repository contains a collection of Kubernetes and Azure Kubernetes Service (AKS) operational runbooks for Site Reliability Engineers (SREs), DevOps Engineers, and Platform Engineers.
+
+# 
+
+# The runbooks provide standardized troubleshooting procedures for common infrastructure and application issues, helping teams diagnose incidents, reduce Mean Time to Resolution (MTTR), and follow consistent operational practices.
+
+# 
+
+# \## Repository Structure
+
+# 
+
+# ```
+
+# .
+
+# ├── README.md
+
+# ├── Pod is ImagePullBackOff.md
+
+# ├── Pod is Pending.md
+
+# ├── Pod is OOMKilled.md
+
+# ├── Pod is Evicted.md
+
+# ├── Pod is Terminating.md
+
+# ├── Pod is in CrashLoopBackOff.md
+
+# ├── Node is NotReady.md
+
+# ├── Deployment Rollout Failed.md
+
+# ├── PVC Pending.md
+
+# ├── Ingress Not Working.md
+
+# ├── Service Not Reachable.md
+
+# ├── High CPU Usage.md
+
+# ├── High Memory Usage.md
+
+# ├── DNS Resolution Failure.md
+
+# ├── Certificate Expired.md
+
+# └── Container Creating.md
+
+# ```
+
+# 
+
+# \## Purpose
+
+# 
+
+# Each runbook includes:
+
+# \- Symptoms
+
+# \- Investigation steps
+
+# \- Kubernetes commands
+
+# \- Common root causes
+
+# \- Recovery actions
+
+# \- Validation steps
+
+# \- Escalation guidance
+
+# 
+
+# \## Intended Audience
+
+# 
+
+# \- Site Reliability Engineers (SRE)
+
+# \- DevOps Engineers
+
+# \- Platform Engineers
+
+# \- Kubernetes Administrators
+
+# \- On-call Engineers
+
+# 
+
+# \## How to Use
+
+# 
+
+# 1\. Identify the issue affecting the workload.
+
+# 2\. Open the corresponding runbook.
+
+# 3\. Follow the investigation steps in order.
+
+# 4\. Apply the recommended remediation.
+
+# 5\. Validate service recovery.
+
+# 6\. Escalate if the issue persists.
+
+# 
+
+# \## Best Practices
+
+# 
+
+# \- Verify changes in a non-production environment where possible.
+
+# \- Capture logs and events before restarting workloads.
+
+# \- Record remediation actions in the incident ticket.
+
+# \- Link the resolved incident to the relevant runbook for future reference.
+
+# 
+
+# \## Version
+
+# 
+
+# \*\*Version:\*\* 1.0
+
+# 
+
+# \*\*Maintained By:\*\* Platform Engineering / SRE Team
+
+
+
