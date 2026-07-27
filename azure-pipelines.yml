@@ -120,6 +120,9 @@ stages:
                         --dry-run=client -o yaml \
                         | kubectl apply -f -
 
+                      echo "==> Replacing immutable selector — delete old frontend deployment if selector changed"
+                      kubectl delete deployment sre-runbooks -n $(k8sNamespace) --ignore-not-found=true
+
                       echo "==> Applying Kubernetes manifests"
                       kubectl apply -f k8s/manifests.yaml
 
