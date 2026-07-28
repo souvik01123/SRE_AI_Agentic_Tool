@@ -93,12 +93,14 @@ stages:
             deploy:
               steps:
                 - checkout: self
-                # Check out the runbook knowledge base into $(Agent.BuildDirectory)/sre-runbooks-kb
-                - checkout: sre-runbooks-kb
-                  path: sre-runbooks-kb
+
+                - task: UsePythonVersion@0
+                  displayName: Use Python 3.11
+                  inputs:
+                    versionSpec: '3.11'
 
                 - task: AzureCLI@2
-                  displayName: Get AKS credentials and deploy
+                  displayName: Create AI Foundry agent and deploy to AKS
                   inputs:
                     azureSubscription: watson-slb-service-connection
                     scriptType: bash
@@ -106,40 +108,50 @@ stages:
                     inlineScript: |
                       set -euo pipefail
 
+                      # 1. Install AI Foundry SDK
+                      echo "==> Installing azure-ai-projects SDK"
+                      pip install --quiet 'azure-ai-projects>=1.0.0b8' 'azure-core>=1.30.0'
+
+                      # 2. Create / update the Foundry agent and capture its ID
+                      echo "==> Running create_or_update_agent.py"
+                      AGENT_ID=$(AI_PROJECT_ENDPOINT="$(AI_PROJECT_ENDPOINT)" \
+                                 AZURE_OPENAI_API_KEY="$(AZURE_OPENAI_API_KEY)" \
+                                 ADO_PAT="$(ADO_PAT)" \
+                                 python backend/create_or_update_agent.py)
+                      echo "Agent ID: $AGENT_ID"
+
+                      # 3. AKS credentials
                       echo "==> Getting AKS credentials"
                       az aks get-credentials \
                         --resource-group $(aksResourceGroup) \
                         --name $(aksClusterName) \
                         --overwrite-existing
 
+                      # 4. Namespace
                       echo "==> Creating namespace"
                       kubectl create namespace $(k8sNamespace) --dry-run=client -o yaml \
                         | kubectl apply -f -
 
-                      echo "==> Creating/updating azure-openai-secret"
-                      kubectl create secret generic azure-openai-secret \
-                        --from-literal=AZURE_OPENAI_ENDPOINT="$(AZURE_OPENAI_ENDPOINT)" \
+                      # 5. Create/update azure-agent-secret (4 keys)
+                      echo "==> Creating/updating azure-agent-secret"
+                      kubectl create secret generic azure-agent-secret \
+                        --from-literal=AI_PROJECT_ENDPOINT="$(AI_PROJECT_ENDPOINT)" \
                         --from-literal=AZURE_OPENAI_API_KEY="$(AZURE_OPENAI_API_KEY)" \
-                        --from-literal=AZURE_OPENAI_DEPLOYMENT="$(AZURE_OPENAI_DEPLOYMENT)" \
+                        --from-literal=AZURE_AGENT_ID="$AGENT_ID" \
+                        --from-literal=ADO_PAT="$(ADO_PAT)" \
                         -n $(k8sNamespace) \
                         --dry-run=client -o yaml \
                         | kubectl apply -f -
 
-                      echo "==> Generating runbooks ConfigMap from SRE_RunBook repo"
-                      kubectl create configmap sre-runbooks-content \
-                        --from-file=$(Agent.BuildDirectory)/sre-runbooks-kb/Kubernetes/ \
-                        --from-file=$(Agent.BuildDirectory)/sre-runbooks-kb/Nodes/ \
-                        --from-file=$(Agent.BuildDirectory)/sre-runbooks-kb/Security/ \
-                        -n $(k8sNamespace) \
-                        --dry-run=client -o yaml \
-                        | kubectl apply -f -
-
-                      echo "==> Replacing immutable selector — delete old frontend deployment if selector changed"
+                      # 6. Delete old frontend deployment (immutable selector)
+                      echo "==> Replacing immutable selector"
                       kubectl delete deployment sre-runbooks -n $(k8sNamespace) --ignore-not-found=true
 
+                      # 7. Apply manifests
                       echo "==> Applying Kubernetes manifests"
                       kubectl apply -f k8s/manifests.yaml
 
+                      # 8. Roll out new images
                       echo "==> Rolling out frontend: $(imageTag)"
                       kubectl set image deployment/sre-runbooks \
                         sre-runbooks=$(acrRegistry)/$(frontendImage):$(imageTag) \
@@ -150,6 +162,7 @@ stages:
                         sre-runbooks-backend=$(acrRegistry)/$(backendImage):$(imageTag) \
                         -n $(k8sNamespace)
 
+                      # 9. Wait for rollouts
                       echo "==> Waiting for frontend rollout"
                       kubectl rollout status deployment/sre-runbooks \
                         -n $(k8sNamespace) --timeout=5m
