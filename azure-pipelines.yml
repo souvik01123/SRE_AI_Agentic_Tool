@@ -9,14 +9,6 @@ pr:
     include:
       - main
 
-# ── Secondary repo: runbooks knowledge base ───────────────────────────────────
-resources:
-  repositories:
-    - repository: sre-runbooks-kb
-      type: git
-      name: SRE_RunBook/SRE_RunBook
-      ref: refs/heads/main
-
 variables:
   acrName: acrmum001watsonslb
   acrRegistry: acrmum001watsonslb.azurecr.io
