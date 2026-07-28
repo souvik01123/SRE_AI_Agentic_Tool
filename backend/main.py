@@ -219,14 +219,7 @@ async def delete_thread(thread_id: str):
         pass
     return {"deleted": thread_id}
 
-from difflib import SequenceMatcher
-from typing import AsyncGenerator
-
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
-from pydantic import BaseModel
-from openai import AsyncAzureOpenAI
+# end of file
 
 # ── App ───────────────────────────────────────────────────────────────────────
 app = FastAPI(title="SRE Runbook Assistant", version="2.0.0")
