@@ -219,10 +219,7 @@ async def delete_thread(thread_id: str):
         pass
     return {"deleted": thread_id}
 
-# end of file
 
-# ── App ───────────────────────────────────────────────────────────────────────
-app = FastAPI(title="SRE Runbook Assistant", version="2.0.0")
 
 app.add_middleware(
     CORSMiddleware,
