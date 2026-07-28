@@ -108,16 +108,18 @@ stages:
                     inlineScript: |
                       set -euo pipefail
 
-                      # 1. Install AI Foundry SDK
+                      # 1. Install AI Foundry SDK (pinned to last stable beta with known API)
                       echo "==> Installing azure-ai-projects SDK"
-                      pip install --quiet 'azure-ai-projects>=1.0.0b8' 'azure-core>=1.30.0'
+                      pip install --quiet 'azure-ai-projects==1.0.0b11' 'azure-core>=1.30.0'
 
-                      # 2. Create / update the Foundry agent and capture its ID
+                      # 2. Export secrets as env vars (inline KEY=val syntax fails in AzureCLI task)
+                      export AI_PROJECT_ENDPOINT="$(AI_PROJECT_ENDPOINT)"
+                      export AZURE_OPENAI_API_KEY="$(AZURE_OPENAI_API_KEY)"
+                      export ADO_PAT="$(ADO_PAT)"
+
+                      # 3. Create / update the Foundry agent and capture its ID
                       echo "==> Running create_or_update_agent.py"
-                      AGENT_ID=$(AI_PROJECT_ENDPOINT="$(AI_PROJECT_ENDPOINT)" \
-                                 AZURE_OPENAI_API_KEY="$(AZURE_OPENAI_API_KEY)" \
-                                 ADO_PAT="$(ADO_PAT)" \
-                                 python backend/create_or_update_agent.py)
+                      AGENT_ID=$(python backend/create_or_update_agent.py)
                       echo "Agent ID: $AGENT_ID"
 
                       # 3. AKS credentials
