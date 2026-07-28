@@ -219,9 +219,6 @@ async def delete_thread(thread_id: str):
         pass
     return {"deleted": thread_id}
 
-import os
-import re
-from pathlib import Path
 from difflib import SequenceMatcher
 from typing import AsyncGenerator
 
