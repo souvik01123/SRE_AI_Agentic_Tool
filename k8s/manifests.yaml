@@ -113,11 +113,7 @@ spec:
               value: /runbooks
           envFrom:
             - secretRef:
-                name: azure-openai-secret
-          volumeMounts:
-            - name: runbooks
-              mountPath: /runbooks
-              readOnly: true
+                name: azure-agent-secret
           resources:
             requests:
               cpu: 100m
@@ -137,10 +133,6 @@ spec:
               port: 8000
             initialDelaySeconds: 10
             periodSeconds: 20
-      volumes:
-        - name: runbooks
-          configMap:
-            name: sre-runbooks-content
 ---
 apiVersion: v1
 kind: Service
