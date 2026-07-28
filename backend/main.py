@@ -221,15 +221,6 @@ async def delete_thread(thread_id: str):
 
 
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-# ── Azure OpenAI client ───────────────────────────────────────────────────────
-_ENDPOINT   = os.environ["AZURE_OPENAI_ENDPOINT"]          # required
 _API_KEY    = os.environ["AZURE_OPENAI_API_KEY"]           # required
 _DEPLOYMENT = os.environ.get("AZURE_OPENAI_DEPLOYMENT", "sre-assistant")
 _API_VER    = os.environ.get("AZURE_OPENAI_API_VERSION", "2025-01-01-preview")
