@@ -27,20 +27,19 @@ from azure.ai.projects.models import (
     MessageDeltaChunk,
     ThreadRun,
 )
-from azure.core.credentials import AzureKeyCredential
+from azure.identity import DefaultAzureCredential
 
 from agent_tools import search_ado_runbooks, list_ado_runbooks
 
-# ── Config ────────────────────────────────────────────────────────────────────
+# Config
 _ENDPOINT   = os.environ["AI_PROJECT_ENDPOINT"]
-_API_KEY    = os.environ["AZURE_OPENAI_API_KEY"]
 _AGENT_ID   = os.environ["AZURE_AGENT_ID"]
 _DEPLOYMENT = os.environ.get("AZURE_OPENAI_DEPLOYMENT", "sre-assistant")
 
-# ── AI Foundry client (one shared instance) ───────────────────────────────────
+# AI Foundry client — uses DefaultAzureCredential (Workload Identity on AKS)
 _project_client = AIProjectClient(
     endpoint=_ENDPOINT,
-    credential=AzureKeyCredential(_API_KEY),
+    credential=DefaultAzureCredential(),
 )
 
 # ── FastAPI app ───────────────────────────────────────────────────────────────
