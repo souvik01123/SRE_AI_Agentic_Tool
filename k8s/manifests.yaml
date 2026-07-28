@@ -108,9 +108,6 @@ spec:
           imagePullPolicy: Always
           ports:
             - containerPort: 8000
-          env:
-            - name: RUNBOOK_DIR
-              value: /runbooks
           envFrom:
             - secretRef:
                 name: azure-agent-secret
