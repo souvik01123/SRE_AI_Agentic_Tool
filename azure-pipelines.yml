@@ -124,6 +124,15 @@ stages:
                       kubectl create namespace $(k8sNamespace) --dry-run=client -o yaml \
                         | kubectl apply -f -
 
+                      echo "==> Creating/updating azure-openai-secret"
+                      kubectl create secret generic azure-openai-secret \
+                        --from-literal=AZURE_OPENAI_ENDPOINT="$(AZURE_OPENAI_ENDPOINT)" \
+                        --from-literal=AZURE_OPENAI_API_KEY="$(AZURE_OPENAI_API_KEY)" \
+                        --from-literal=AZURE_OPENAI_DEPLOYMENT="$(AZURE_OPENAI_DEPLOYMENT)" \
+                        -n $(k8sNamespace) \
+                        --dry-run=client -o yaml \
+                        | kubectl apply -f -
+
                       echo "==> Generating runbooks ConfigMap from SRE_RunBook repo"
                       kubectl create configmap sre-runbooks-content \
                         --from-file=$(Agent.BuildDirectory)/sre-runbooks-kb/Kubernetes/ \

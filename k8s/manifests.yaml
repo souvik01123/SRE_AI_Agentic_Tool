@@ -111,6 +111,9 @@ spec:
           env:
             - name: RUNBOOK_DIR
               value: /runbooks
+          envFrom:
+            - secretRef:
+                name: azure-openai-secret
           volumeMounts:
             - name: runbooks
               mountPath: /runbooks
