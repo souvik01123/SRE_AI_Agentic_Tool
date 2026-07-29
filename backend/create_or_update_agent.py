@@ -105,8 +105,7 @@ def main():
 
 if __name__ == "__main__":
     main()
-
-Run during pipeline deploy stage. Prints the agent ID to stdout so
+ Prints the agent ID to stdout so
 the pipeline can capture it and store it in the K8s secret.
 
 Usage:
