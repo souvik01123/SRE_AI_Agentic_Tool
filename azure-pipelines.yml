@@ -113,8 +113,11 @@ stages:
                       pip install --quiet 'azure-ai-agents>=1.0.0' 'azure-core>=1.30.0' 'azure-identity>=1.17.0'
 
                       # 2. Export secrets as env vars
+                      # IMPORTANT: AI_PROJECT_ENDPOINT must be the Foundry project endpoint:
+                      # https://sbiswas103.services.ai.azure.com/api/projects/ai103_first
                       export AI_PROJECT_ENDPOINT="$(AI_PROJECT_ENDPOINT)"
                       export ADO_PAT="$(ADO_PAT)"
+                      echo "==> Using endpoint: $AI_PROJECT_ENDPOINT"
 
                       # 3. Create / update the Foundry agent and capture its ID
                       echo "==> Running create_or_update_agent.py"
