@@ -140,7 +140,7 @@ stages:
                       # 5. Create/update azure-agent-secret (3 keys: no API key needed with Workload Identity)
                       echo "==> Creating/updating azure-agent-secret"
                       kubectl create secret generic azure-agent-secret \
-                        --from-literal=AI_PROJECT_ENDPOINT="$(AI_PROJECT_ENDPOINT)" \
+                        --from-literal=AI_PROJECT_ENDPOINT="$(aiFoundryEndpoint)" \
                         --from-literal=AZURE_AGENT_ID="$AGENT_ID" \
                         --from-literal=ADO_PAT="$(ADO_PAT)" \
                         -n $(k8sNamespace) \
