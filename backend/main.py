@@ -202,7 +202,7 @@ async def ask(req: AskRequest):
 async def delete_thread(thread_id: str):
     """Browser calls this on tab/window close to clean up thread."""
     try:
-        _project_client.agents.delete_thread(thread_id)
+        _agents_client.delete_thread(thread_id)
     except Exception:
         pass
     return {"deleted": thread_id}
