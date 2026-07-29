@@ -114,20 +114,10 @@ stages:
                       echo "==> Installing azure-ai-agents SDK"
                       pip install --quiet 'azure-ai-agents>=1.0.0' 'azure-core>=1.30.0' 'azure-identity>=1.17.0'
 
-                      # 1b. Grant service principal 'Foundry User' role on the AIServices account
-                      # SP: 9a9ef8a9-a1d6-46d3-8c58-07f80893f293
-                      # Account: sbiswas103  RG: ai-103-sb  (AIServices, eastus)
-                      # NOTE: 'Azure AI User' was renamed to 'Foundry User' in this tenant
-                      echo "==> Granting Foundry User role to service principal on sbiswas103"
-                      SP_OID="9a9ef8a9-a1d6-46d3-8c58-07f80893f293"
-                      ACCT_ID="/subscriptions/5c49571e-1c88-489c-b525-b25a17cb6628/resourceGroups/ai-103-sb/providers/Microsoft.CognitiveServices/accounts/sbiswas103"
-                      az role assignment create \
-                        --assignee-object-id "$SP_OID" \
-                        --assignee-principal-type ServicePrincipal \
-                        --role "Foundry User" \
-                        --scope "$ACCT_ID" \
-                        --only-show-errors 2>&1 | grep -v 'already exists' || true
-                      echo "==> Role assignment done (or already exists)"
+                      # NOTE: 'Foundry User' role on sbiswas103 (ai-103-sb RG) is pre-granted
+                      # manually to SP 9a9ef8a9 by a subscription Owner — pipeline SP
+                      # does not have Microsoft.Authorization/roleAssignments/write.
+                      echo "==> Foundry User role pre-granted on sbiswas103 (manual, one-time step)"
 
                       # 2. Export env vars for create_or_update_agent.py
                       # Use the hardcoded aiFoundryEndpoint variable (correct project URL)
