@@ -82,10 +82,6 @@ if __name__ == "__main__":
     main()
 
 
-ENDPOINT   = os.environ["AI_PROJECT_ENDPOINT"]
-AGENT_NAME = "sre-runbook-agent"
-MODEL      = os.environ.get("AZURE_OPENAI_DEPLOYMENT", "sre-assistant")
-
 SYSTEM_PROMPT = """You are an expert SRE (Site Reliability Engineer) assistant specialising in Kubernetes and Azure Kubernetes Service (AKS).
 
 You have access to a tool called search_ado_runbooks which retrieves relevant runbook documents from the SRE knowledge base stored in Azure DevOps.
