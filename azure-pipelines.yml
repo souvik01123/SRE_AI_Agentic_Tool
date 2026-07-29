@@ -114,6 +114,21 @@ stages:
                       echo "==> Installing azure-ai-agents SDK"
                       pip install --quiet 'azure-ai-agents>=1.0.0' 'azure-core>=1.30.0' 'azure-identity>=1.17.0'
 
+                      # 1b. Grant service principal Azure AI User role on the AIServices account
+                      # SP: 9a9ef8a9-a1d6-46d3-8c58-07f80893f293  Account: sbiswas103
+                      echo "==> Granting Azure AI User role to service principal on sbiswas103"
+                      SP_OID="9a9ef8a9-a1d6-46d3-8c58-07f80893f293"
+                      ACCT_ID=$(az cognitiveservices account show \
+                        --name sbiswas103 \
+                        --resource-group $(az cognitiveservices account list --query "[?name=='sbiswas103'].resourceGroup" -o tsv) \
+                        --query id -o tsv)
+                      az role assignment create \
+                        --assignee-object-id "$SP_OID" \
+                        --assignee-principal-type ServicePrincipal \
+                        --role "Azure AI User" \
+                        --scope "$ACCT_ID" \
+                        --only-show-errors || echo "Role may already exist, continuing"
+
                       # 2. Export env vars for create_or_update_agent.py
                       # Use the hardcoded aiFoundryEndpoint variable (correct project URL)
                       export AI_PROJECT_ENDPOINT="$(aiFoundryEndpoint)"
