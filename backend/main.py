@@ -176,7 +176,7 @@ async def ask_stream(q: str, thread_id: str | None = None):
 @app.post("/api/ask", response_model=AskResponse)
 async def ask(req: AskRequest):
     """Non-streaming fallback."""
-    agents = _project_client.agents
+    agents = _agents_client
     thread_id = req.thread_id
     if not thread_id:
         thread = agents.create_thread()
@@ -187,7 +187,7 @@ async def ask(req: AskRequest):
 
     messages = agents.list_messages(thread_id=thread_id)
     answer = ""
-    for msg in messages.value:
+    for msg in messages.data:
         if msg.role == "assistant":
             for block in msg.content:
                 if hasattr(block, "text"):
