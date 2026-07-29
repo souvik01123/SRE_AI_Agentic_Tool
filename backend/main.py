@@ -1,17 +1,6 @@
-"""
-SRE Runbook Chatbot Backend — Azure AI Foundry Agent edition
-
-Flow per request:
-  1. Frontend opens EventSource to GET /api/ask/stream?q=...&thread_id=<id>
-  2. Backend creates a new thread (or reuses existing) in AI Foundry
-  3. Posts user message to the thread
-  4. Starts a streaming run on the agent
-  5. When agent emits tool_call for search_ado_runbooks:
-       - Backend calls agent_tools.search_ado_runbooks(query)
-       - Submits tool output back to the run
-  6. Streams text_delta events to frontend as SSE
-  7. Returns thread_id in first SSE event so browser can persist it
-"""
+# SRE Runbook Chatbot Backend — Azure AI Agents edition
+# Uses AgentsClient directly against the AIServices cognitiveservices endpoint.
+# No AI Foundry Hub/Project needed.
 import os, json, asyncio, re
 from typing import AsyncGenerator
 
@@ -20,12 +9,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
-from azure.ai.projects import AIProjectClient
-from azure.ai.projects.models import (
+from azure.ai.agents import AgentsClient
+from azure.ai.agents.models import (
     RequiredFunctionToolCall,
     SubmitToolOutputsAction,
-    MessageDeltaChunk,
+    MessageDeltaTextContentItem,
     ThreadRun,
+    RunStatus,
 )
 from azure.identity import DefaultAzureCredential
 
@@ -36,8 +26,8 @@ _ENDPOINT   = os.environ["AI_PROJECT_ENDPOINT"]
 _AGENT_ID   = os.environ["AZURE_AGENT_ID"]
 _DEPLOYMENT = os.environ.get("AZURE_OPENAI_DEPLOYMENT", "sre-assistant")
 
-# AI Foundry client — uses DefaultAzureCredential (Workload Identity on AKS)
-_project_client = AIProjectClient(
+# AgentsClient — uses DefaultAzureCredential (Workload Identity on AKS)
+_agents_client = AgentsClient(
     endpoint=_ENDPOINT,
     credential=DefaultAzureCredential(),
 )
