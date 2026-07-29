@@ -70,7 +70,7 @@ async def _run_agent_stream(
       - data: <token>                         (text delta, newlines as <NL>)
       - data: [DONE]                          (stream end)
     """
-    agents = _project_client.agents
+    agents = _agents_client
 
     # Post the user message
     agents.create_message(thread_id=thread_id, role="user", content=question)
@@ -82,16 +82,15 @@ async def _run_agent_stream(
     with agents.create_stream(thread_id=thread_id, agent_id=_AGENT_ID) as stream:
         for event_type, event_data, _ in stream:
 
-            # Text delta ─────────────────────────────────────────────────────
-            if isinstance(event_data, MessageDeltaChunk):
-                for block in (event_data.delta.content or []):
-                    text = getattr(block, "text", None)
-                    if text and getattr(text, "value", None):
-                        chunk = text.value.replace("\n", "<NL>")
+            # Text delta
+            if hasattr(event_data, 'delta'):
+                for block in (getattr(event_data.delta, 'content', None) or []):
+                    if hasattr(block, 'text') and getattr(block.text, 'value', None):
+                        chunk = block.text.value.replace("\n", "<NL>")
                         yield f"data: {chunk}\n\n"
 
-            # Tool call ──────────────────────────────────────────────────────
-            elif isinstance(event_data, ThreadRun) and event_data.status == "requires_action":
+            # Tool call
+            elif isinstance(event_data, ThreadRun) and event_data.status == RunStatus.REQUIRES_ACTION:
                 action = event_data.required_action
                 if isinstance(action, SubmitToolOutputsAction):
                     tool_outputs = []
