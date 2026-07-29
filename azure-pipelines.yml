@@ -18,6 +18,8 @@ variables:
   aksResourceGroup: rg-infrastructure-mumbai-prod
   aksClusterName: aks-mum-001-watsonslb
   k8sNamespace: sre-runbooks
+  # AI Foundry project endpoint (not secret - account+project are not sensitive)
+  aiFoundryEndpoint: 'https://sbiswas103.services.ai.azure.com/api/projects/ai103_first'
 
 pool:
   vmImage: ubuntu-latest
