@@ -163,7 +163,7 @@ async def ask_stream(q: str, thread_id: str | None = None):
         return StreamingResponse(_empty(), media_type="text/event-stream")
 
     if not thread_id:
-        thread = _project_client.agents.create_thread()
+        thread = _agents_client.create_thread()
         thread_id = thread.id
 
     return StreamingResponse(
