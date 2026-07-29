@@ -11,7 +11,8 @@ from azure.ai.agents.models import FunctionTool, FunctionDefinition, ToolDefinit
 from azure.identity import AzureCliCredential, DefaultAzureCredential
 
 ENDPOINT   = os.environ["AI_PROJECT_ENDPOINT"]
-AGENT_NAME = "sre-runbook-agent"
+# Endpoint must be: https://<account>.services.ai.azure.com/api/projects/<project>
+# e.g. https://sbiswas103.services.ai.azure.com/api/projects/ai103_first
 MODEL      = os.environ.get("AZURE_OPENAI_DEPLOYMENT", "sre-assistant")
 
 SYSTEM_PROMPT = (
