@@ -108,9 +108,9 @@ stages:
                     inlineScript: |
                       set -euo pipefail
 
-                      # 1. Install AI Foundry SDK + identity
-                      echo "==> Installing azure-ai-projects SDK"
-                      pip install --quiet 'azure-ai-projects==1.0.0b11' 'azure-core>=1.30.0' 'azure-identity>=1.17.0'
+                      # 1. Install azure-ai-agents SDK
+                      echo "==> Installing azure-ai-agents SDK"
+                      pip install --quiet 'azure-ai-agents>=1.0.0' 'azure-core>=1.30.0' 'azure-identity>=1.17.0'
 
                       # 2. Export secrets as env vars
                       export AI_PROJECT_ENDPOINT="$(AI_PROJECT_ENDPOINT)"
