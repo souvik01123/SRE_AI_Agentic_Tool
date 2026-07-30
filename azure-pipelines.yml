@@ -170,43 +170,6 @@ stages:
                       curl -sf --max-time 10 \
                         "https://apim-sre-assistant-prod.azure-api.net/healthz" 2>&1 || true
 
-        steps:
-          - checkout: self
-
-          - task: AzureCLI@2
-            displayName: Build and push frontend + backend images
-            inputs:
-              azureSubscription: watson-slb-service-connection
-              scriptType: bash
-              scriptLocation: inlineScript
-              inlineScript: |
-                set -euo pipefail
-
-                echo "==> Logging into ACR: $(acrRegistry)"
-                az acr login --name $(acrName)
-
-                echo "==> Building frontend image: $(imageTag)"
-                docker build \
-                  --tag $(acrRegistry)/$(frontendImage):$(imageTag) \
-                  --tag $(acrRegistry)/$(frontendImage):latest \
-                  --file Dockerfile \
-                  .
-
-                echo "==> Pushing frontend image"
-                docker push $(acrRegistry)/$(frontendImage):$(imageTag)
-                docker push $(acrRegistry)/$(frontendImage):latest
-
-                echo "==> Building backend image: $(imageTag)"
-                docker build \
-                  --tag $(acrRegistry)/$(backendImage):$(imageTag) \
-                  --tag $(acrRegistry)/$(backendImage):latest \
-                  --file backend/Dockerfile \
-                  ./backend
-
-                echo "==> Pushing backend image"
-                docker push $(acrRegistry)/$(backendImage):$(imageTag)
-                docker push $(acrRegistry)/$(backendImage):latest
-
                 echo "==> Both images pushed successfully"
 
   # ─────────────────────────────────────────────
