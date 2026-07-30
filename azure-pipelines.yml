@@ -242,3 +242,44 @@ stages:
                       if [ -n "$INGRESS_IP" ] && [ "$INGRESS_IP" != "4.224.152.157" ]; then
                         echo "==> WARNING: APIM backend IP mismatch! Update APIM backend URL to http://$INGRESS_IP"
                       fi
+
+                      # ── LIVE ENDPOINT DIAGNOSTICS ──────────────────────────────────
+                      echo ""
+                      echo "=== LIVE ENDPOINT DIAGNOSTICS ==="
+                      BACKEND_IP="${INGRESS_IP:-4.224.152.157}"
+
+                      echo "--- 1. Direct healthz via nginx ingress ---"
+                      curl -sv --max-time 10 "http://$BACKEND_IP/healthz" 2>&1 | tail -20 || true
+
+                      echo "--- 2. Direct /api/ask/stream via nginx ingress (5s max, first 500 bytes) ---"
+                      curl -sv --max-time 5 --no-buffer \
+                        "http://$BACKEND_IP/api/ask/stream?q=test" 2>&1 | head -60 || true
+
+                      echo "--- 3. APIM /api/ask/stream via gateway URL (5s max, first 500 bytes) ---"
+                      curl -sv --max-time 5 --no-buffer \
+                        -H "Ocp-Apim-Trace: true" \
+                        "https://apim-sre-assistant-prod.azure-api.net/api/ask/stream?q=test" 2>&1 | head -60 || true
+
+                      echo "--- 4. APIM /api/ask/stream — raw HTTP status only ---"
+                      curl -o /dev/null -w "APIM HTTP status: %{http_code}\nContent-Type: %{content_type}\n" \
+                        --max-time 10 --no-buffer \
+                        "https://apim-sre-assistant-prod.azure-api.net/api/ask/stream?q=test" 2>&1 || true
+
+                      echo "--- 5. Direct backend pod healthz (bypass ingress, via ClusterIP) ---"
+                      BACKEND_POD=$(kubectl get pods -n $(k8sNamespace) -l component=backend \
+                        --field-selector=status.phase=Running \
+                        -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || echo '')
+                      if [ -n "$BACKEND_POD" ]; then
+                        echo "==> Testing backend pod: $BACKEND_POD"
+                        kubectl exec -n $(k8sNamespace) "$BACKEND_POD" -- \
+                          curl -s --max-time 5 http://localhost:8000/healthz 2>&1 || true
+                        echo "--- Backend pod logs (last 30 lines) ---"
+                        kubectl logs "$BACKEND_POD" -n $(k8sNamespace) --tail=30 2>&1 || true
+                      else
+                        echo "==> No running backend pod found"
+                      fi
+
+                      echo "--- 6. Ingress annotations (verify proxy-buffering=off) ---"
+                      kubectl get ingress sre-runbooks -n $(k8sNamespace) -o jsonpath='{.metadata.annotations}' 2>&1 | python3 -m json.tool || true
+
+                      echo "=== END DIAGNOSTICS ==="
