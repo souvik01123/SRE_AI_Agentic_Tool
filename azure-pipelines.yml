@@ -18,8 +18,178 @@ variables:
   aksResourceGroup: rg-infrastructure-mumbai-prod
   aksClusterName: aks-mum-001-watsonslb
   k8sNamespace: sre-runbooks
-  # AI Foundry project endpoint (not secret - account+project are not sensitive)
-  aiFoundryEndpoint: 'https://sbiswas103.services.ai.azure.com/api/projects/ai103_first'
+
+pool:
+  vmImage: ubuntu-latest
+
+stages:
+  # ─────────────────────────────────────────────
+  # Stage 1: Build & Push both Docker images
+  # ─────────────────────────────────────────────
+  - stage: BuildAndPush
+    displayName: Build & Push to ACR
+    jobs:
+      - job: Build
+        displayName: Docker Build and Push
+        steps:
+          - checkout: self
+
+          - task: AzureCLI@2
+            displayName: Build and push frontend + backend images
+            inputs:
+              azureSubscription: watson-slb-service-connection
+              scriptType: bash
+              scriptLocation: inlineScript
+              inlineScript: |
+                set -euo pipefail
+
+                echo "==> Logging into ACR: $(acrRegistry)"
+                az acr login --name $(acrName)
+
+                echo "==> Building frontend image: $(imageTag)"
+                docker build \
+                  --tag $(acrRegistry)/$(frontendImage):$(imageTag) \
+                  --tag $(acrRegistry)/$(frontendImage):latest \
+                  --file Dockerfile \
+                  .
+
+                echo "==> Pushing frontend image"
+                docker push $(acrRegistry)/$(frontendImage):$(imageTag)
+                docker push $(acrRegistry)/$(frontendImage):latest
+
+                echo "==> Building backend image: $(imageTag)"
+                docker build \
+                  --tag $(acrRegistry)/$(backendImage):$(imageTag) \
+                  --tag $(acrRegistry)/$(backendImage):latest \
+                  --file backend/Dockerfile \
+                  ./backend
+
+                echo "==> Pushing backend image"
+                docker push $(acrRegistry)/$(backendImage):$(imageTag)
+                docker push $(acrRegistry)/$(backendImage):latest
+
+                echo "==> Both images pushed successfully"
+
+  # ─────────────────────────────────────────────
+  # Stage 2: Deploy to AKS
+  # ─────────────────────────────────────────────
+  - stage: DeployToAKS
+    displayName: Deploy to AKS
+    dependsOn: BuildAndPush
+    condition: |
+      and(
+        succeeded(),
+        or(
+          eq(variables['Build.SourceBranch'], 'refs/heads/main'),
+          startsWith(variables['Build.SourceBranch'], 'refs/heads/feature/')
+        )
+      )
+    jobs:
+      - deployment: DeployRunbooks
+        displayName: Deploy SRE Runbook Chatbot to AKS
+        environment: production
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+
+                - task: AzureCLI@2
+                  displayName: Deploy to AKS
+                  inputs:
+                    azureSubscription: watson-slb-service-connection
+                    scriptType: bash
+                    scriptLocation: inlineScript
+                    inlineScript: |
+                      set -euo pipefail
+
+                      # 1. AKS credentials
+                      echo "==> Getting AKS credentials"
+                      az aks get-credentials \
+                        --resource-group $(aksResourceGroup) \
+                        --name $(aksClusterName) \
+                        --overwrite-existing
+
+                      # 2. Namespace
+                      echo "==> Creating namespace"
+                      kubectl create namespace $(k8sNamespace) --dry-run=client -o yaml \
+                        | kubectl apply -f -
+
+                      # 3. Create/update ado-secret — only ADO_PAT needed now
+                      #    (no Azure AI agent keys required)
+                      echo "==> Creating/updating ado-secret"
+                      kubectl create secret generic ado-secret \
+                        --from-literal=ADO_PAT="$(ADO_PAT)" \
+                        -n $(k8sNamespace) \
+                        --dry-run=client -o yaml \
+                        | kubectl apply -f -
+
+                      # 4. Delete old deployments (immutable selector)
+                      echo "==> Removing old deployments"
+                      kubectl delete deployment sre-runbooks -n $(k8sNamespace) --ignore-not-found=true
+                      kubectl delete deployment sre-runbooks-backend -n $(k8sNamespace) --ignore-not-found=true
+                      kubectl delete ingress sre-runbooks -n $(k8sNamespace) --ignore-not-found=true
+
+                      # 5. Apply manifests
+                      echo "==> Applying Kubernetes manifests"
+                      kubectl apply -f k8s/manifests.yaml
+
+                      # 6. Roll out new images
+                      echo "==> Rolling out frontend: $(imageTag)"
+                      kubectl set image deployment/sre-runbooks \
+                        sre-runbooks=$(acrRegistry)/$(frontendImage):$(imageTag) \
+                        -n $(k8sNamespace)
+
+                      echo "==> Rolling out backend: $(imageTag)"
+                      kubectl set image deployment/sre-runbooks-backend \
+                        sre-runbooks-backend=$(acrRegistry)/$(backendImage):$(imageTag) \
+                        -n $(k8sNamespace)
+
+                      # 7. Wait for rollouts
+                      echo "==> Waiting for frontend rollout"
+                      kubectl rollout status deployment/sre-runbooks \
+                        -n $(k8sNamespace) --timeout=5m
+
+                      echo "==> Waiting for backend rollout"
+                      if ! kubectl rollout status deployment/sre-runbooks-backend \
+                          -n $(k8sNamespace) --timeout=10m; then
+                        echo "##[error] Backend rollout failed - dumping logs"
+                        kubectl get pods -n $(k8sNamespace) -l component=backend -o wide
+                        for POD in $(kubectl get pods -n $(k8sNamespace) -l component=backend \
+                            -o jsonpath='{.items[*].metadata.name}'); do
+                          echo "=== $POD ==="
+                          kubectl logs "$POD" -n $(k8sNamespace) --tail=50 || true
+                        done
+                        exit 1
+                      fi
+
+                      # 8. Diagnostics
+                      echo "==> Deployment complete"
+                      echo "--- Ingress ---"
+                      kubectl get ingress sre-runbooks -n $(k8sNamespace) -o wide
+
+                      echo "--- Backend endpoints ---"
+                      kubectl get endpoints sre-runbooks-backend -n $(k8sNamespace)
+
+                      echo "--- Backend pod logs (last 20 lines) ---"
+                      BACKEND_POD=$(kubectl get pods -n $(k8sNamespace) -l component=backend \
+                        --field-selector=status.phase=Running \
+                        -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || echo '')
+                      if [ -n "$BACKEND_POD" ]; then
+                        kubectl logs "$BACKEND_POD" -n $(k8sNamespace) --tail=20 2>&1 || true
+                      fi
+
+                      echo "--- healthz via ingress ---"
+                      curl -sf --max-time 10 "http://4.224.152.157/healthz" 2>&1 || true
+
+                      echo "--- /api/ask/stream smoke test (5s) ---"
+                      curl -sf --max-time 5 --no-buffer \
+                        "http://4.224.152.157/api/ask/stream?q=CrashLoopBackOff" 2>&1 | head -30 || true
+
+                      echo "--- APIM smoke test ---"
+                      curl -sf --max-time 10 \
+                        "https://apim-sre-assistant-prod.azure-api.net/healthz" 2>&1 || true
+
 
 pool:
   vmImage: ubuntu-latest
