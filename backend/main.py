@@ -146,7 +146,9 @@ class AskResponse(BaseModel):
 # ── Routes ────────────────────────────────────────────────────────────────────
 @app.get("/healthz")
 async def health():
-    return {"status": "ok", "agent_id": _AGENT_ID, "model": _DEPLOYMENT}
+    """Always 200 — pod stays alive even if agent creds not yet ready."""
+    return {"status": "ok", "agent_id": _AGENT_ID or "NOT SET",
+            "model": _DEPLOYMENT, "endpoint": (_ENDPOINT[:40]+"...") if _ENDPOINT else "NOT SET"}
 
 
 @app.get("/api/runbooks")
