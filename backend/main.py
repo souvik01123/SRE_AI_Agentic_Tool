@@ -196,17 +196,24 @@ async def ask_stream(q: str, thread_id: str | None = None):
 
 @app.post("/api/ask", response_model=AskResponse)
 async def ask(req: AskRequest):
-    """Non-streaming fallback."""
-    agents = _get_client()
+    """Non-streaming fallback - uses create_and_process run."""
+    client = _get_client()
     thread_id = req.thread_id
     if not thread_id:
-        thread = agents.create_thread()
+        thread = client.threads.create()
         thread_id = thread.id
 
-    agents.create_message(thread_id=thread_id, role="user", content=req.question)
-    agents.create_and_process_run(thread_id=thread_id, agent_id=_AGENT_ID)
+    client.threads.messages.create(
+        thread_id=thread_id,
+        role="user",
+        content=req.question,
+    )
+    client.threads.runs.create_and_process(
+        thread_id=thread_id,
+        agent_id=_AGENT_ID,
+    )
 
-    messages = agents.list_messages(thread_id=thread_id)
+    messages = client.threads.messages.list(thread_id=thread_id)
     answer = ""
     for msg in messages.data:
         if msg.role == "assistant":
