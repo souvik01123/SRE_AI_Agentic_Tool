@@ -283,3 +283,88 @@ stages:
                       kubectl get ingress sre-runbooks -n $(k8sNamespace) -o jsonpath='{.metadata.annotations}' 2>&1 | python3 -m json.tool || true
 
                       echo "=== END DIAGNOSTICS ==="
+
+                      # ── APIM API SETUP ───────────────────────────────────────────
+                      # APIM must have an API that wildcard-forwards to the backend.
+                      # If not configured, ALL requests return 404/401 immediately.
+                      # We idempotently create/update it every deploy.
+                      echo ""
+                      echo "=== APIM API CONFIGURATION ==="
+                      APIM_RG="rg-infrastructure-mumbai-prod"
+                      APIM_NAME="apim-sre-assistant-prod"
+                      APIM_API_ID="sre-runbook-api"
+                      SUB="5c49571e-1c88-489c-b525-b25a17cb6628"
+                      BACKEND_SVC_URL="http://${INGRESS_IP:-4.224.152.157}"
+                      APIM_REST="https://management.azure.com/subscriptions/$SUB/resourceGroups/$APIM_RG/providers/Microsoft.ApiManagement/service/$APIM_NAME"
+
+                      echo "--- Creating/updating APIM API: $APIM_API_ID ---"
+                      az rest --method PUT \
+                        --uri "$APIM_REST/apis/$APIM_API_ID?api-version=2023-05-01-preview" \
+                        --body "{
+                          \"properties\": {
+                            \"displayName\": \"SRE Runbook API\",
+                            \"description\": \"Proxies all traffic to AKS backend - SSE streaming enabled\",
+                            \"serviceUrl\": \"$BACKEND_SVC_URL\",
+                            \"path\": \"\",
+                            \"protocols\": [\"http\", \"https\"],
+                            \"subscriptionRequired\": false,
+                            \"isCurrent\": true
+                          }
+                        }" 2>&1 | head -20 || true
+
+                      echo "--- Creating ALL-GET wildcard operation ---"
+                      az rest --method PUT \
+                        --uri "$APIM_REST/apis/$APIM_API_ID/operations/all-get?api-version=2023-05-01-preview" \
+                        --body "{
+                          \"properties\": {
+                            \"displayName\": \"All GET\",
+                            \"method\": \"GET\",
+                            \"urlTemplate\": \"/*\"
+                          }
+                        }" 2>&1 | head -10 || true
+
+                      echo "--- Creating ALL-POST wildcard operation ---"
+                      az rest --method PUT \
+                        --uri "$APIM_REST/apis/$APIM_API_ID/operations/all-post?api-version=2023-05-01-preview" \
+                        --body "{
+                          \"properties\": {
+                            \"displayName\": \"All POST\",
+                            \"method\": \"POST\",
+                            \"urlTemplate\": \"/*\"
+                          }
+                        }" 2>&1 | head -10 || true
+
+                      echo "--- Creating ALL-DELETE wildcard operation ---"
+                      az rest --method PUT \
+                        --uri "$APIM_REST/apis/$APIM_API_ID/operations/all-delete?api-version=2023-05-01-preview" \
+                        --body "{
+                          \"properties\": {
+                            \"displayName\": \"All DELETE\",
+                            \"method\": \"DELETE\",
+                            \"urlTemplate\": \"/*\"
+                          }
+                        }" 2>&1 | head -10 || true
+
+                      echo "--- Applying API-level policy (buffer-response=false for SSE, passthrough CORS) ---"
+                      az rest --method PUT \
+                        --uri "$APIM_REST/apis/$APIM_API_ID/policies/policy?api-version=2023-05-01-preview" \
+                        --body "{
+                          \"properties\": {
+                            \"format\": \"xml\",
+                            \"value\": \"<policies><inbound><base /><cors allow-credentials=\\\\\"false\\\\\"><allowed-origins><origin>*</origin></allowed-origins><allowed-methods><method>GET</method><method>POST</method><method>DELETE</method><method>OPTIONS</method></allowed-methods><allowed-headers><header>*</header></allowed-headers></cors></inbound><backend><forward-request buffer-response=\\\\\"false\\\\\" /></backend><outbound><base /></outbound><on-error><base /></on-error></policies>\"
+                          }
+                        }" 2>&1 | head -20 || true
+
+                      echo "--- Listing APIM APIs (verify creation) ---"
+                      az apim api list \
+                        --resource-group $APIM_RG \
+                        --service-name $APIM_NAME \
+                        --query '[].{name:name, path:path, serviceUrl:serviceUrl}' \
+                        -o table 2>&1 || true
+
+                      echo "--- Test APIM after API creation (healthz) ---"
+                      sleep 5  # small delay for APIM to propagate
+                      curl -sv --max-time 10 \
+                        "https://apim-sre-assistant-prod.azure-api.net/healthz" 2>&1 | tail -15 || true
+
+                      echo "=== APIM SETUP COMPLETE ==="
