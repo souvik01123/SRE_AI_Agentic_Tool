@@ -154,7 +154,14 @@ export default function App() {
         <main style={styles.main}>
           <div style={styles.chatHeader}>
             <span style={styles.chatTitle}>Chat</span>
-            <span style={styles.headerBadge}>IBM Context Studio</span>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              {threadId && <span style={{ fontSize: 10, color: '#57606a', fontFamily: 'monospace' }}>thread: {threadId.slice(-8)}</span>}
+              <button onClick={newChat} disabled={loading}
+                style={{ background: 'transparent', border: '1px solid #30363d', borderRadius: 6, color: '#8b949e', fontSize: 12, padding: '4px 12px', cursor: loading ? 'not-allowed' : 'pointer' }}>
+                + New Chat
+              </button>
+              <span style={styles.headerBadge}>RunBookSearch · ADO Live</span>
+            </div>
           </div>
           <div style={styles.messages}>
             {messages.map((m, i) => (
