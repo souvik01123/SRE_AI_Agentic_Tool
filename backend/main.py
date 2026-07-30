@@ -83,8 +83,8 @@ async def _run_agent_stream(
     """
     client = _get_client()
 
-    # Post the user message - new sub-client API
-    client.threads.messages.create(
+    # Post user message — flat on AgentsClient in azure-ai-agents 1.x
+    client.messages.create(
         thread_id=thread_id,
         role="user",
         content=question,
@@ -93,8 +93,8 @@ async def _run_agent_stream(
     # Emit the thread ID first so the browser can store it for the next question
     yield f"event: thread_id\ndata: {thread_id}\n\n"
 
-    # Start streaming run - new sub-client API
-    with client.threads.runs.stream(
+    # Start streaming run — flat on AgentsClient in azure-ai-agents 1.x
+    with client.runs.stream(
         thread_id=thread_id,
         agent_id=_AGENT_ID,
     ) as stream:
