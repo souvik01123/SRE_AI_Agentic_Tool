@@ -21,16 +21,26 @@ from azure.identity import DefaultAzureCredential
 
 from agent_tools import search_ado_runbooks, list_ado_runbooks
 
-# Config
-_ENDPOINT   = os.environ["AI_PROJECT_ENDPOINT"]
-_AGENT_ID   = os.environ["AZURE_AGENT_ID"]
+# Config — use .get() so missing vars don't crash import; healthz reports NOT SET
+_ENDPOINT   = os.environ.get("AI_PROJECT_ENDPOINT", "")
+_AGENT_ID   = os.environ.get("AZURE_AGENT_ID", "")
 _DEPLOYMENT = os.environ.get("AZURE_OPENAI_DEPLOYMENT", "sre-assistant")
 
-# AgentsClient — uses DefaultAzureCredential (Workload Identity on AKS)
-_agents_client = AgentsClient(
-    endpoint=_ENDPOINT,
-    credential=DefaultAzureCredential(),
-)
+# AgentsClient initialised lazily on first real request so /healthz always
+# returns 200 even before DefaultAzureCredential can reach the IMDS endpoint.
+_agents_client: AgentsClient | None = None
+
+
+def _get_client() -> AgentsClient:
+    global _agents_client
+    if _agents_client is None:
+        if not _ENDPOINT:
+            raise RuntimeError("AI_PROJECT_ENDPOINT env var not set")
+        _agents_client = AgentsClient(
+            endpoint=_ENDPOINT,
+            credential=DefaultAzureCredential(),
+        )
+    return _agents_client
 
 # ── FastAPI app ───────────────────────────────────────────────────────────────
 app = FastAPI(title="SRE Runbook Agent", version="3.0.0")
