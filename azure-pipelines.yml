@@ -1,3 +1,4 @@
+# azure-pipelines.yml — clean rewrite
 trigger:
   branches:
     include:
