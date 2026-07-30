@@ -209,3 +209,16 @@ stages:
 
                       echo "==> Deployment complete"
                       kubectl get ingress sre-runbooks -n $(k8sNamespace) -o wide
+
+                      # 10. Fix APIM global policy: disable response buffering for SSE
+                      echo "==> Patching APIM global policy: buffer-response=false for SSE"
+                      APIM_RG="rg-infrastructure-mumbai-prod"
+                      APIM_NAME="apim-sre-assistant-prod"
+                      APIM_POLICY='<policies><inbound><base /></inbound><backend><forward-request timeout="600" buffer-response="false" fail-on-error-status-code="true" /></backend><outbound><base /></outbound><on-error><base /></on-error></policies>'
+                      az rest \
+                        --method PUT \
+                        --url "https://management.azure.com/subscriptions/5c49571e-1c88-489c-b525-b25a17cb6628/resourceGroups/${APIM_RG}/providers/Microsoft.ApiManagement/service/${APIM_NAME}/policies/policy?api-version=2023-03-01-preview" \
+                        --body "{\"properties\":{\"value\":\"${APIM_POLICY}\",\"format\":\"xml\"}}" \
+                        --only-show-errors \
+                        && echo "==> APIM policy updated: buffer-response=false" \
+                        || echo "==> WARN: APIM policy update failed (may lack permissions) — update manually in portal"
