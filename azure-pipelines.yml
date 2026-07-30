@@ -158,7 +158,12 @@ stages:
 
                       # 7. Apply manifests
                       echo "==> Applying Kubernetes manifests"
+                      # Force-delete ingress first so annotations/rules are always re-applied
+                      kubectl delete ingress sre-runbooks -n $(k8sNamespace) --ignore-not-found=true
                       kubectl apply -f k8s/manifests.yaml
+
+                      echo "==> Ingress after apply:"
+                      kubectl get ingress sre-runbooks -n $(k8sNamespace) -o yaml | grep -A 60 'spec:'
 
                       # 8. Roll out new images
                       echo "==> Rolling out frontend: $(imageTag)"
