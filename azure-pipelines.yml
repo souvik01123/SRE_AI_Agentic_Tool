@@ -210,19 +210,35 @@ stages:
                       echo "==> Deployment complete"
                       kubectl get ingress sre-runbooks -n $(k8sNamespace) -o wide
 
-                      # 10. Diagnose ingress controller and backend service routing
-                      echo "==> IngressClasses available:"
-                      kubectl get ingressclass 2>/dev/null || echo "no ingressclass"
+                      # 10. Diagnose ingress controller and get its external IP
+                      echo "==> Nginx ingress controller service (need EXTERNAL-IP for APIM):"
+                      kubectl get svc -n ingress-nginx
 
-                      echo "==> Backend service and endpoints:"
-                      kubectl get svc sre-runbooks-backend -n $(k8sNamespace)
+                      echo "==> All services with LoadBalancer type:"
+                      kubectl get svc -A --field-selector spec.type=LoadBalancer
+
+                      echo "==> Backend endpoints:"
                       kubectl get endpoints sre-runbooks-backend -n $(k8sNamespace)
 
-                      echo "==> Nginx ingress pods:"
-                      kubectl get pods -A -l 'app.kubernetes.io/name=ingress-nginx' 2>/dev/null \
-                        || kubectl get pods -A -l 'app=ingress-nginx' 2>/dev/null \
-                        || echo "No nginx ingress found"
+                      # Fix: ensure nginx ingress controller has LoadBalancer service
+                      INGRESS_IP=$(kubectl get svc -n ingress-nginx ingress-nginx-controller \
+                        -o jsonpath='{.status.loadBalancer.ingress[0].ip}' 2>/dev/null || echo '')
+                      echo "==> Nginx ingress external IP: ${INGRESS_IP:-NOT ASSIGNED}"
 
-                      # 11. Fix APIM global policy using Python (avoids YAML/shell quoting issues)
-                      echo "==> Patching APIM global policy: buffer-response=false"
-                      python3 backend/fix_apim_policy.py || true
+                      if [ -z "$INGRESS_IP" ]; then
+                        echo "==> Nginx ingress has no external IP - patching service type to LoadBalancer"
+                        kubectl patch svc ingress-nginx-controller -n ingress-nginx \
+                          -p '{"spec":{"type":"LoadBalancer"}}' || true
+                        echo "==> Waiting 30s for IP assignment..."
+                        sleep 30
+                        INGRESS_IP=$(kubectl get svc -n ingress-nginx ingress-nginx-controller \
+                          -o jsonpath='{.status.loadBalancer.ingress[0].ip}' 2>/dev/null || echo '')
+                        echo "==> Nginx ingress external IP after patch: ${INGRESS_IP:-STILL NOT ASSIGNED}"
+                      fi
+
+                      # Print the IP APIM should be pointing to
+                      echo "==> APIM backend should be set to: http://${INGRESS_IP:-4.224.152.157}"
+                      echo "==> Current APIM backend is: http://4.224.152.157"
+                      if [ -n "$INGRESS_IP" ] && [ "$INGRESS_IP" != "4.224.152.157" ]; then
+                        echo "==> WARNING: APIM backend IP mismatch! Update APIM backend URL to http://$INGRESS_IP"
+                      fi
