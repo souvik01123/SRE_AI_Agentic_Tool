@@ -170,16 +170,6 @@ stages:
                       curl -sf --max-time 10 \
                         "https://apim-sre-assistant-prod.azure-api.net/healthz" 2>&1 || true
 
-
-pool:
-  vmImage: ubuntu-latest
-
-stages:
-  # ─────────────────────────────────────────────
-  # Stage 1: Build & Push both Docker images
-  # ─────────────────────────────────────────────
-  - stage: BuildAndPush
-    displayName: Build & Push to ACR
     jobs:
       - job: Build
         displayName: Docker Build and Push
