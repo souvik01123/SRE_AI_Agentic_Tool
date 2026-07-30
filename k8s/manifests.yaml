@@ -162,13 +162,32 @@ metadata:
   name: sre-runbooks
   namespace: sre-runbooks
   annotations:
-    nginx.ingress.kubernetes.io/rewrite-target: /
     nginx.ingress.kubernetes.io/ssl-redirect: "false"
+    # Disable proxy buffering for SSE streams (/api/ask/stream)
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "600"
 spec:
   ingressClassName: nginx
   rules:
     - http:
         paths:
+          # Backend API (must be listed FIRST — more specific prefix wins)
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: sre-runbooks-backend
+                port:
+                  number: 8000
+          - path: /healthz
+            pathType: Exact
+            backend:
+              service:
+                name: sre-runbooks-backend
+                port:
+                  number: 8000
+          # Frontend — catch-all
           - path: /
             pathType: Prefix
             backend:
