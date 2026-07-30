@@ -170,12 +170,6 @@ stages:
                       curl -sf --max-time 10 \
                         "https://apim-sre-assistant-prod.azure-api.net/healthz" 2>&1 || true
 
-                echo "==> Both images pushed successfully"
-
-  # ─────────────────────────────────────────────
-  # Stage 2: Deploy to AKS
-  # ─────────────────────────────────────────────
-  - stage: DeployToAKS
     displayName: Deploy to AKS
     dependsOn: BuildAndPush
     condition: |
