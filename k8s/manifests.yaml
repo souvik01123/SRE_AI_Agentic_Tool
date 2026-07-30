@@ -109,13 +109,10 @@ spec:
           ports:
             - containerPort: 8000
           env:
-            # Kubelet managed identity client ID — tells DefaultAzureCredential
-            # which MI to use (node identity: aks-mum-001-watsonslb-agentpool)
-            - name: AZURE_CLIENT_ID
-              value: "79685bb3-26fd-4e7b-b313-79e6f8303e57"
+            # ADO_PAT injected from ado-secret for SRE_RunBook repo access
           envFrom:
             - secretRef:
-                name: azure-agent-secret
+                name: ado-secret
           resources:
             requests:
               cpu: 100m
