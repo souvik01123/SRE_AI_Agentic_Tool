@@ -60,10 +60,11 @@ const css = `
 export default function App() {
   const [messages, setMessages] = useState([{
     role: 'assistant',
-    text: `👋 Hi! I'm your **SRE & DevOps Assistant** powered by **gpt-5-mini**.\n\nAsk me anything about **Kubernetes** or **AKS** — I'll stream a step-by-step answer from the runbook knowledge base!`,
+    text: `👋 Hi! I'm your **SRE & DevOps Assistant** powered by **RunBookSearch**.\n\nAsk me anything about **Kubernetes** or **AKS** — I'll stream a step-by-step answer from the live runbook knowledge base!`,
   }])
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
+  const [threadId, setThreadId] = useState(null)   // persists conversation context
   const bottomRef = useRef(null)
 
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }) }, [messages, loading])
@@ -77,8 +78,16 @@ export default function App() {
     const sid = Date.now()
     setMessages(prev => [...prev, { role: 'assistant', text: '', streaming: true, sources: [], id: sid }])
     try {
-      const es = new EventSource(`/api/ask/stream?q=${encodeURIComponent(q)}`)
+      // Include thread_id if we have one (continues the conversation)
+      const params = new URLSearchParams({ q })
+      if (threadId) params.set('thread_id', threadId)
+      const es = new EventSource(`/api/ask/stream?${params}`)
       let acc = ''
+
+      // First event: server sends the thread_id so we can reuse it
+      es.addEventListener('thread_id', (e) => {
+        setThreadId(e.data)
+      })
       es.addEventListener('sources', (e) => {
         try { setMessages(prev => prev.map(m => m.id === sid ? { ...m, sources: JSON.parse(e.data) } : m)) } catch {}
       })
@@ -95,12 +104,24 @@ export default function App() {
       es.onerror = () => {
         es.close()
         setLoading(false)
-        setMessages(prev => prev.map(m => m.id === sid ? { ...m, text: m.text || '⚠️ Stream error. Try again.', error: true, streaming: false } : m))
+        setMessages(prev => prev.map(m => m.id === sid
+          ? { ...m, text: m.text || '⚠️ Stream error — could not reach the backend API.\n\nCheck that `/api/ask/stream` is routed to the backend service (not the frontend).', error: true, streaming: false }
+          : m))
       }
-    } catch {
+    } catch (err) {
       setLoading(false)
-      setMessages(prev => prev.map(m => m.id === sid ? { ...m, text: '⚠️ Could not reach the assistant.', error: true, streaming: false } : m))
+      setMessages(prev => prev.map(m => m.id === sid ? { ...m, text: `⚠️ Could not reach the assistant: ${err.message}`, error: true, streaming: false } : m))
     }
+  }
+
+  const newChat = () => {
+    // Optionally DELETE the old thread on the server to free resources
+    if (threadId) fetch(`/api/thread/${threadId}`, { method: 'DELETE' }).catch(() => {})
+    setThreadId(null)
+    setMessages([{
+      role: 'assistant',
+      text: `👋 New conversation started! Ask me anything about Kubernetes or AKS.`,
+    }])
   }
 
   return (
