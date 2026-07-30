@@ -176,9 +176,31 @@ stages:
                       kubectl rollout status deployment/sre-runbooks \
                         -n $(k8sNamespace) --timeout=5m
 
-                      echo "==> Waiting for backend rollout"
-                      kubectl rollout status deployment/sre-runbooks-backend \
-                        -n $(k8sNamespace) --timeout=5m
+                      echo "==> Waiting for backend rollout (10 min timeout)"
+                      if ! kubectl rollout status deployment/sre-runbooks-backend \
+                          -n $(k8sNamespace) --timeout=10m; then
+
+                        echo "##[error] Backend rollout timed out — dumping diagnostics"
+
+                        echo "--- pod list ---"
+                        kubectl get pods -n $(k8sNamespace) -l component=backend -o wide
+
+                        echo "--- describe pods ---"
+                        kubectl describe pods -n $(k8sNamespace) -l component=backend
+
+                        echo "--- pod logs (last 100 lines each) ---"
+                        for POD in $(kubectl get pods -n $(k8sNamespace) \
+                            -l component=backend \
+                            --field-selector=status.phase!=Pending \
+                            -o jsonpath='{.items[*].metadata.name}'); do
+                          echo "=== logs: $POD ==="
+                          kubectl logs "$POD" -n $(k8sNamespace) --tail=100 || true
+                          echo "=== previous logs: $POD ==="
+                          kubectl logs "$POD" -n $(k8sNamespace) --previous --tail=50 || true
+                        done
+
+                        exit 1
+                      fi
 
                       echo "==> Deployment complete"
                       kubectl get ingress sre-runbooks -n $(k8sNamespace) -o wide
