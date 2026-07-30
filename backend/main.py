@@ -203,17 +203,17 @@ async def ask(req: AskRequest):
         thread = client.threads.create()
         thread_id = thread.id
 
-    client.threads.messages.create(
+    client.messages.create(
         thread_id=thread_id,
         role="user",
         content=req.question,
     )
-    client.threads.runs.create_and_process(
+    client.runs.create_and_process(
         thread_id=thread_id,
         agent_id=_AGENT_ID,
     )
 
-    messages = client.threads.messages.list(thread_id=thread_id)
+    messages = client.messages.list(thread_id=thread_id)
     answer = ""
     for msg in messages.data:
         if msg.role == "assistant":
