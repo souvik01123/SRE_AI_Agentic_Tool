@@ -183,7 +183,8 @@ async def ask_stream(q: str, thread_id: str | None = None):
         return StreamingResponse(_empty(), media_type="text/event-stream")
 
     if not thread_id:
-        thread = _get_client().create_thread()
+        # New sub-client API: client.threads.create()
+        thread = _get_client().threads.create()
         thread_id = thread.id
 
     return StreamingResponse(
