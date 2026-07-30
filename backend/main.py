@@ -13,7 +13,7 @@ from azure.ai.agents import AgentsClient
 from azure.ai.agents.models import (
     RequiredFunctionToolCall,
     SubmitToolOutputsAction,
-    MessageDeltaTextContent,
+    MessageDeltaChunk,
     ThreadRun,
     RunStatus,
 )
