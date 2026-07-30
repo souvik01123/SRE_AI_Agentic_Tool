@@ -170,8 +170,6 @@ stages:
                       curl -sf --max-time 10 \
                         "https://apim-sre-assistant-prod.azure-api.net/healthz" 2>&1 || true
 
-    displayName: Deploy to AKS
-    dependsOn: BuildAndPush
     condition: |
       and(
         succeeded(),
