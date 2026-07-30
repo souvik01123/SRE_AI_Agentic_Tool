@@ -114,6 +114,15 @@ stages:
                       echo "==> Installing azure-ai-agents SDK"
                       pip install --quiet 'azure-ai-agents>=1.0.0' 'azure-core>=1.30.0' 'azure-identity>=1.17.0'
 
+                      # Show exact version + available sub-modules so we can verify the API surface
+                      echo "==> azure-ai-agents installed version + module tree:"
+                      pip show azure-ai-agents 2>&1 || true
+                      python3 -c "
+import azure.ai.agents as a
+client_attrs = [x for x in dir(a.AgentsClient) if not x.startswith('_')]
+print('AgentsClient attrs:', client_attrs)
+" 2>&1 || true
+
                       # NOTE: 'Foundry User' role on sbiswas103 (ai-103-sb RG) is pre-granted
                       # manually to SP 9a9ef8a9 by a subscription Owner — pipeline SP
                       # does not have Microsoft.Authorization/roleAssignments/write.
