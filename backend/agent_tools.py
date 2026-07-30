@@ -17,8 +17,16 @@ _ADO_ORG     = os.environ.get("ADO_ORG",     "souvik01123")
 _ADO_PROJECT = os.environ.get("ADO_PROJECT", "SRE_RunBook")
 _ADO_REPO    = os.environ.get("ADO_REPO",    "SRE_RunBook")
 _ADO_BRANCH  = os.environ.get("ADO_BRANCH",  "main")
-_ADO_PAT     = os.environ["ADO_PAT"]           # required
 _MAX_CHARS   = 12_000
+# ADO_PAT read lazily so a missing secret does NOT crash pod at import time.
+
+
+def _get_ado_pat() -> str:
+    pat = os.environ.get("ADO_PAT", "")
+    if not pat:
+        raise RuntimeError("ADO_PAT env var not set. Add it to azure-agent-secret.")
+    return pat
+
 
 _ADO_BASE = (
     f"https://dev.azure.com/{_ADO_ORG}/{_ADO_PROJECT}"
@@ -27,7 +35,7 @@ _ADO_BASE = (
 
 
 def _auth() -> dict:
-    token = base64.b64encode(f":{_ADO_PAT}".encode()).decode()
+    token = base64.b64encode(f":{_get_ado_pat()}".encode()).decode()
     return {"Authorization": f"Basic {token}"}
 
 
