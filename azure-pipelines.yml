@@ -170,15 +170,6 @@ stages:
                       curl -sf --max-time 10 \
                         "https://apim-sre-assistant-prod.azure-api.net/healthz" 2>&1 || true
 
-    condition: |
-      and(
-        succeeded(),
-        or(
-          eq(variables['Build.SourceBranch'], 'refs/heads/main'),
-          startsWith(variables['Build.SourceBranch'], 'refs/heads/feature/')
-        )
-      )
-    jobs:
       - deployment: DeployRunbooks
         displayName: Deploy SRE Runbook Chatbot to AKS
         environment: production
