@@ -81,26 +81,33 @@ async def _run_agent_stream(
       - data: <token>                         (text delta, newlines as <NL>)
       - data: [DONE]                          (stream end)
     """
-    agents = _get_client()
+    client = _get_client()
 
-    # Post the user message
-    agents.create_message(thread_id=thread_id, role="user", content=question)
+    # Post the user message - new sub-client API
+    client.threads.messages.create(
+        thread_id=thread_id,
+        role="user",
+        content=question,
+    )
 
     # Emit the thread ID first so the browser can store it for the next question
     yield f"event: thread_id\ndata: {thread_id}\n\n"
 
-    # Start streaming run
-    with agents.create_stream(thread_id=thread_id, agent_id=_AGENT_ID) as stream:
+    # Start streaming run - new sub-client API
+    with client.threads.runs.stream(
+        thread_id=thread_id,
+        agent_id=_AGENT_ID,
+    ) as stream:
         for event_type, event_data, _ in stream:
 
-            # Text delta
-            if hasattr(event_data, 'delta'):
+            # Text delta - MessageDeltaChunk carries the incremental tokens
+            if isinstance(event_data, MessageDeltaChunk):
                 for block in (getattr(event_data.delta, 'content', None) or []):
                     if hasattr(block, 'text') and getattr(block.text, 'value', None):
                         chunk = block.text.value.replace("\n", "<NL>")
                         yield f"data: {chunk}\n\n"
 
-            # Tool call
+            # Tool call - requires_action on the ThreadRun
             elif isinstance(event_data, ThreadRun) and event_data.status == RunStatus.REQUIRES_ACTION:
                 action = event_data.required_action
                 if isinstance(action, SubmitToolOutputsAction):
@@ -123,12 +130,8 @@ async def _run_agent_stream(
                     if all_sources:
                         yield f"event: sources\ndata: {json.dumps(all_sources)}\n\n"
 
-                    agents.submit_tool_outputs_to_stream(
-                        stream=stream,
-                        thread_id=thread_id,
-                        run_id=event_data.id,
-                        tool_outputs=tool_outputs,
-                    )
+                    # New sub-client API: stream.submit_tool_outputs()
+                    stream.submit_tool_outputs(tool_outputs=tool_outputs)
 
     yield "data: [DONE]\n\n"
 
