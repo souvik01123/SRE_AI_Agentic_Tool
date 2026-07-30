@@ -1,5 +1,5 @@
 # SRE Runbook Chatbot Backend — Azure AI Agents edition
-# Uses AgentsClient directly against the AIServices cognitiveservices endpoint.
+# Uses AgentsClient directly against the AIServices endpoint.
 # No AI Foundry Hub/Project needed.
 import os, json, asyncio, re
 from typing import AsyncGenerator
@@ -21,7 +21,7 @@ from azure.identity import DefaultAzureCredential
 
 from agent_tools import search_ado_runbooks, list_ado_runbooks
 
-# Config — use .get() so missing vars don't crash import; healthz reports NOT SET
+# Config — use .get() so missing vars don't crash import; /healthz reports state
 _ENDPOINT   = os.environ.get("AI_PROJECT_ENDPOINT", "")
 _AGENT_ID   = os.environ.get("AZURE_AGENT_ID", "")
 _DEPLOYMENT = os.environ.get("AZURE_OPENAI_DEPLOYMENT", "sre-assistant")
@@ -42,7 +42,8 @@ def _get_client() -> AgentsClient:
         )
     return _agents_client
 
-# ── FastAPI app ───────────────────────────────────────────────────────────────
+
+# ── FastAPI app ────────────────────────────────────────────────────────────────────
 app = FastAPI(title="SRE Runbook Agent", version="3.0.0")
 app.add_middleware(
     CORSMiddleware,
@@ -52,7 +53,7 @@ app.add_middleware(
 )
 
 
-# ── Helpers ───────────────────────────────────────────────────────────────────
+# ── Helpers ──────────────────────────────────────────────────────────────────────────
 def _extract_sources(tool_output: str) -> tuple[list[dict], str]:
     """
     agent_tools.search_ado_runbooks() prefixes results with SOURCES:<json>.
@@ -80,7 +81,7 @@ async def _run_agent_stream(
       - data: <token>                         (text delta, newlines as <NL>)
       - data: [DONE]                          (stream end)
     """
-    agents = _agents_client
+    agents = _get_client()
 
     # Post the user message
     agents.create_message(thread_id=thread_id, role="user", content=question)
@@ -132,7 +133,7 @@ async def _run_agent_stream(
     yield "data: [DONE]\n\n"
 
 
-# ── API models ────────────────────────────────────────────────────────────────
+# ── API models ────────────────────────────────────────────────────────────────────────
 class AskRequest(BaseModel):
     question: str
     thread_id: str | None = None
@@ -146,9 +147,13 @@ class AskResponse(BaseModel):
 # ── Routes ────────────────────────────────────────────────────────────────────
 @app.get("/healthz")
 async def health():
-    """Always 200 — pod stays alive even if agent creds not yet ready."""
-    return {"status": "ok", "agent_id": _AGENT_ID or "NOT SET",
-            "model": _DEPLOYMENT, "endpoint": (_ENDPOINT[:40]+"...") if _ENDPOINT else "NOT SET"}
+    """Always returns 200 — pod stays Running even if agent creds not yet ready."""
+    return {
+        "status": "ok",
+        "agent_id": _AGENT_ID or "NOT SET",
+        "model": _DEPLOYMENT,
+        "endpoint": (_ENDPOINT[:40] + "...") if _ENDPOINT else "NOT SET",
+    }
 
 
 @app.get("/api/runbooks")
@@ -175,7 +180,7 @@ async def ask_stream(q: str, thread_id: str | None = None):
         return StreamingResponse(_empty(), media_type="text/event-stream")
 
     if not thread_id:
-        thread = _agents_client.create_thread()
+        thread = _get_client().create_thread()
         thread_id = thread.id
 
     return StreamingResponse(
@@ -188,7 +193,7 @@ async def ask_stream(q: str, thread_id: str | None = None):
 @app.post("/api/ask", response_model=AskResponse)
 async def ask(req: AskRequest):
     """Non-streaming fallback."""
-    agents = _agents_client
+    agents = _get_client()
     thread_id = req.thread_id
     if not thread_id:
         thread = agents.create_thread()
@@ -214,9 +219,8 @@ async def ask(req: AskRequest):
 async def delete_thread(thread_id: str):
     """Browser calls this on tab/window close to clean up thread."""
     try:
-        _agents_client.delete_thread(thread_id)
+        _get_client().delete_thread(thread_id)
     except Exception:
         pass
     return {"deleted": thread_id}
-
 
