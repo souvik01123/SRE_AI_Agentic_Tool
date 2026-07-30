@@ -210,15 +210,57 @@ stages:
                       echo "==> Deployment complete"
                       kubectl get ingress sre-runbooks -n $(k8sNamespace) -o wide
 
-                      # 10. Fix APIM global policy: disable response buffering for SSE
+                      # 10. Diagnose ingress controller + APIM backend config
+                      echo "==> Checking ingress controller pods:"
+                      kubectl get pods -n ingress-nginx 2>/dev/null || \
+                      kubectl get pods -n kube-system -l 'app.kubernetes.io/name=ingress-nginx' 2>/dev/null || \
+                      kubectl get pods -A -l 'app in (ingress-nginx,nginx-ingress)' 2>/dev/null || \
+                      echo "No nginx ingress pods found"
+
+                      echo "==> IngressClasses available:"
+                      kubectl get ingressclass 2>/dev/null || echo "no ingressclass resources"
+
+                      echo "==> Backend pod IPs (for APIM direct routing):"
+                      kubectl get pods -n $(k8sNamespace) -l component=backend \
+                        -o custom-columns='NAME:.metadata.name,IP:.status.podIP,NODE:.spec.nodeName,PHASE:.status.phase'
+
+                      echo "==> Backend service ClusterIP and Endpoints:"
+                      kubectl get svc sre-runbooks-backend -n $(k8sNamespace)
+                      kubectl get endpoints sre-runbooks-backend -n $(k8sNamespace)
+
+                      echo "==> Node external IPs (AKS nodes):"
+                      kubectl get nodes -o custom-columns='NAME:.metadata.name,EXTERNAL-IP:.status.addresses[?(@.type=="ExternalIP")].address,INTERNAL-IP:.status.addresses[?(@.type=="InternalIP")].address'
+
+                      # 11. Fix APIM global policy: disable response buffering for SSE
                       echo "==> Patching APIM global policy: buffer-response=false for SSE"
                       APIM_RG="rg-infrastructure-mumbai-prod"
                       APIM_NAME="apim-sre-assistant-prod"
-                      APIM_POLICY='<policies><inbound><base /></inbound><backend><forward-request timeout="600" buffer-response="false" fail-on-error-status-code="true" /></backend><outbound><base /></outbound><on-error><base /></on-error></policies>'
-                      az rest \
-                        --method PUT \
-                        --url "https://management.azure.com/subscriptions/5c49571e-1c88-489c-b525-b25a17cb6628/resourceGroups/${APIM_RG}/providers/Microsoft.ApiManagement/service/${APIM_NAME}/policies/policy?api-version=2023-03-01-preview" \
-                        --body "{\"properties\":{\"value\":\"${APIM_POLICY}\",\"format\":\"xml\"}}" \
-                        --only-show-errors \
-                        && echo "==> APIM policy updated: buffer-response=false" \
-                        || echo "==> WARN: APIM policy update failed (may lack permissions) — update manually in portal"
+                      # Write policy XML to a temp file to avoid shell quoting issues
+                      cat > /tmp/apim_policy.xml <<'APIM_EOF'
+<policies>
+  <inbound><base /></inbound>
+  <backend>
+    <forward-request timeout="600" buffer-response="false" fail-on-error-status-code="true" />
+  </backend>
+  <outbound><base /></outbound>
+  <on-error><base /></on-error>
+</policies>
+APIM_EOF
+                      # Use Python to build valid JSON body and call az rest
+                      python3 - <<'PYEOF'
+import subprocess, json, sys
+with open('/tmp/apim_policy.xml') as f:
+    xml = f.read()
+body = json.dumps({"properties": {"value": xml, "format": "xml"}})
+result = subprocess.run([
+    "az", "rest", "--method", "PUT",
+    "--url", "https://management.azure.com/subscriptions/5c49571e-1c88-489c-b525-b25a17cb6628/resourceGroups/rg-infrastructure-mumbai-prod/providers/Microsoft.ApiManagement/service/apim-sre-assistant-prod/policies/policy?api-version=2023-03-01-preview",
+    "--body", body,
+    "--only-show-errors"
+], capture_output=True, text=True)
+if result.returncode == 0:
+    print("==> APIM global policy updated: buffer-response=false")
+else:
+    print("==> WARN: APIM policy update failed:", result.stderr[:300])
+    print("==> Fix manually: APIM portal -> All APIs -> </> Policy -> set <forward-request buffer-response='false' timeout='600'/>")
+PYEOF
