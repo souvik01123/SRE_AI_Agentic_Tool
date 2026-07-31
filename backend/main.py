@@ -247,5 +247,3 @@ async def ask(req: AskRequest):
     except Exception as e:
         return AskResponse(answer=f"Error: {e}", sources=[])
 
-# end of file
-
