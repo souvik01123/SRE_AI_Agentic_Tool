@@ -43,6 +43,21 @@ const styles = {
   input: { flex: 1, background: '#0f1117', border: '1px solid #30363d', borderRadius: 8, color: '#e2e8f0', fontSize: 14, padding: '10px 14px', outline: 'none' },
   sendBtn: (d) => ({ background: d ? '#21262d' : '#3b82d4', color: d ? '#57606a' : '#fff', border: 'none', borderRadius: 8, fontSize: 14, fontWeight: 600, padding: '10px 22px', cursor: d ? 'not-allowed' : 'pointer', transition: 'background 0.15s', whiteSpace: 'nowrap' }),
 }
+
+const css = `
+  .sug-btn:hover:not(:disabled){background:#21262d!important;border-color:#30363d!important;color:#e2e8f0!important}
+  .sug-btn:disabled{opacity:.4;cursor:not-allowed!important}
+  .chat-input:focus{border-color:#3b82d4!important}
+  .send-btn:hover:not(:disabled){background:#2563aa!important}
+  @keyframes bounce{0%,80%,100%{transform:translateY(0)}40%{transform:translateY(-6px)}}
+  .dot{width:7px;height:7px;border-radius:50%;background:#57606a;animation:bounce 1.2s infinite ease-in-out;display:inline-block}
+  .dot:nth-child(2){animation-delay:.2s}.dot:nth-child(3){animation-delay:.4s}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+  .cursor{display:inline-block;width:2px;height:1em;background:#3b82d4;margin-left:2px;vertical-align:text-bottom;animation:blink .9s step-end infinite}
+  .source-badge{display:inline-block;background:#1a3a5c;border:1px solid #2d5a8e;border-radius:12px;color:#7dbeff;font-size:11px;padding:2px 9px;margin:2px 3px 2px 0;cursor:default}
+`
+
+export default function App() {
   const [messages, setMessages] = useState([{
     role: 'assistant',
     text: `👋 Hi! I'm your **SRE Runbook Assistant**.\n\nAsk me anything about **Kubernetes** or **AKS** — I'll fetch the answer directly from the live runbook repo!`,
