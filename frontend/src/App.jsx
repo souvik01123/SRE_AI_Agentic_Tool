@@ -195,36 +195,6 @@ export default function App() {
   )
 }
 
-
-const styles = {
-  app: { display: 'flex', flexDirection: 'column', height: '100vh', overflow: 'hidden' },
-  header: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '13px 24px', background: '#161b22', borderBottom: '1px solid #21262d', flexShrink: 0 },
-  headerLeft: { display: 'flex', alignItems: 'center', gap: 10 },
-  logoIcon: { fontSize: 20 },
-  logoText: { fontWeight: 700, fontSize: 15, color: '#e2e8f0' },
-  headerBadge: { fontSize: 11, color: '#57606a', background: '#21262d', border: '1px solid #30363d', borderRadius: 20, padding: '3px 10px' },
-  body: { display: 'flex', flex: 1, overflow: 'hidden' },
-  sidebar: { width: 260, minWidth: 260, background: '#161b22', borderRight: '1px solid #21262d', display: 'flex', flexDirection: 'column', overflow: 'hidden' },
-  sidebarInner: { display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' },
-  sectionTitle: { padding: '14px 16px 8px', fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.7px', color: '#57606a', flexShrink: 0 },
-  suggestionList: { listStyle: 'none', padding: '0 10px', flex: 1, overflowY: 'auto' },
-  suggestionBtn: { width: '100%', textAlign: 'left', background: 'transparent', border: '1px solid transparent', borderRadius: 6, color: '#8b949e', fontSize: 12, lineHeight: 1.5, padding: '7px 10px', cursor: 'pointer', marginBottom: 3, transition: 'background 0.12s, color 0.12s, border-color 0.12s' },
-  sidebarFooter: { padding: '12px 16px', borderTop: '1px solid #21262d', flexShrink: 0 },
-  contextBadge: { fontSize: 10, fontWeight: 600, color: '#3b82d4', textTransform: 'uppercase', display: 'block', letterSpacing: '0.5px' },
-  contextId: { fontSize: 10, color: '#57606a', fontFamily: 'Consolas, monospace' },
-  main: { flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', background: '#0f1117' },
-  chatHeader: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '13px 24px', borderBottom: '1px solid #21262d', background: '#161b22', flexShrink: 0 },
-  chatTitle: { fontSize: 16, fontWeight: 600, color: '#e2e8f0' },
-  messages: { flex: 1, overflowY: 'auto', padding: '24px 24px 8px', display: 'flex', flexDirection: 'column', gap: 18 },
-  message: (role) => ({ display: 'flex', alignItems: 'flex-start', gap: 12, maxWidth: 820, ...(role === 'user' ? { flexDirection: 'row-reverse', alignSelf: 'flex-end' } : {}) }),
-  avatar: { fontSize: 20, flexShrink: 0, marginTop: 2 },
-  bubble: (role, error) => ({ background: error ? '#2d1b1b' : role === 'user' ? '#1a3a5c' : '#161b22', border: `1px solid ${error ? '#5a2d2d' : role === 'user' ? '#2d5a8e' : '#21262d'}`, borderRadius: 12, padding: '12px 16px', fontSize: 14, lineHeight: 1.65, color: error ? '#f87171' : '#c9d1d9', maxWidth: 680 }),
-  typingBubble: { background: '#161b22', border: '1px solid #21262d', borderRadius: 12, padding: '14px 18px', display: 'flex', alignItems: 'center', gap: 5 },
-  inputBar: { display: 'flex', gap: 10, padding: '14px 24px', borderTop: '1px solid #21262d', background: '#161b22', flexShrink: 0 },
-  input: { flex: 1, background: '#0f1117', border: '1px solid #30363d', borderRadius: 8, color: '#e2e8f0', fontSize: 14, padding: '10px 14px', outline: 'none' },
-  sendBtn: (d) => ({ background: d ? '#21262d' : '#3b82d4', color: d ? '#57606a' : '#fff', border: 'none', borderRadius: 8, fontSize: 14, fontWeight: 600, padding: '10px 22px', cursor: d ? 'not-allowed' : 'pointer', transition: 'background 0.15s', whiteSpace: 'nowrap' }),
-}
-
 const css = `
   .sug-btn:hover:not(:disabled){background:#21262d!important;border-color:#30363d!important;color:#e2e8f0!important}
   .sug-btn:disabled{opacity:.4;cursor:not-allowed!important}
